@@ -50,8 +50,8 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
               calls.push([key, ...args]),
         },
       ),
-      Focusable: ({ children, onClick, className }) =>
-        h("div", { onClick, className }, children),
+      Focusable: ({ children, onClick, className, tabIndex }) =>
+        h("div", { onClick, className, tabIndex }, children),
       PanelSection: "section",
       PanelSectionRow: "div",
       DropdownItem: () => null,
@@ -119,7 +119,76 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     ],
   );
   assert.equal(calls[3][1], "/downloads");
-  assert.equal(calls[4][1], "/settings");
+  assert.equal(calls[4][1], "/settings/general");
+  const settings = dock().querySelectorAll(".tide-item")[4];
+  window.SteamUIStore = {
+    GetFocusedWindowInstance: () => ({ m_Navigator: { Settings: {} } }),
+  };
+  window.SteamClient = {
+    URL: { ExecuteSteamURL: (url) => calls.push(["steam", url]) },
+  };
+  settings.click();
+  assert.deepEqual(calls.at(-1), ["steam", "steam://open/settings/"]);
+  window.SteamClient.URL.ExecuteSteamURL = () => {
+    throw Error("unsupported");
+  };
+  settings.click();
+  assert.deepEqual(calls.at(-1), ["Navigate", "/settings/general"]);
+  const row = document.querySelector("[data-deckytide-recent]");
+  const tabs = document.querySelector("[data-deckytide-tabs]");
+  row.innerHTML = "<button>Game</button>";
+  tabs.innerHTML =
+    '<button role="tab">Whats New</button><button>News article</button>';
+  const game = row.firstChild,
+    tab = tabs.firstChild;
+  const move = (target, button) => {
+    target.focus();
+    const event = new window.CustomEvent("vgp_ondirection", {
+      bubbles: true,
+      cancelable: true,
+      detail: { button },
+    });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  assert.equal(move(game, 11), false);
+  assert.equal(move(game, 10), true);
+  assert.equal(document.activeElement.textContent, "Library");
+  assert.equal(move(settings, 11), false);
+  assert.equal(move(settings, 10), false);
+  assert.equal(move(tab, 9), true);
+  assert.equal(document.activeElement, settings);
+  assert.equal(move(tabs.lastChild, 9), false);
+  // Exercise the Steam navigation-node path independently of ordinary DOM focus.
+  let take;
+  const key = Object.keys(settings).find((k) => k.startsWith("__reactFiber$"));
+  const fiber = settings[key];
+  settings[key] = {
+    memoizedState: {
+      memoizedState: {
+        current: {
+          m_element: settings,
+          BTakeFocus: (...args) => {
+            take = args;
+            settings.focus();
+          },
+        },
+      },
+    },
+  };
+  assert.equal(move(game, 10), true);
+  assert.deepEqual(take, [2, 10]);
+  settings[key] = fiber;
+  await click("Show shortcuts");
+  assert.equal(move(game, 10), false);
+  await click("Show shortcuts");
+  assert.equal(move(game, 10), true);
+  assert.equal(document.activeElement.textContent, "Library");
+  const rules = document.querySelector("#deckytide-theme").textContent;
+  assert.ok(
+    !rules.includes("mask-position") && !rules.includes("dtide-breathe"),
+  );
+  assert.match(rules, /data-tide-idle/);
   await click("Snow light mode");
   assert.equal(
     JSON.parse(localStorage.getItem("deckytide.preferences.v1")).snow,

@@ -1,3 +1,4 @@
+import { bindHome } from "./input";
 import { Router, findClassModule } from "@decky/ui";
 import { useSyncExternalStore } from "react";
 import { getPrefs, subscribe, variables } from "./preferences";
@@ -11,6 +12,7 @@ type Place = {
   method: string;
 };
 type Mount = Place & {
+  unbind: () => void;
   dock: HTMLElement;
   style: HTMLStyleElement;
   prefs: HTMLStyleElement;
@@ -168,6 +170,7 @@ function locate({ doc, path }: Page, s: Selectors): Place | undefined {
 function clear() {
   if (!mounted) return;
   const { root, row, tabs, dock, style, prefs } = mounted;
+  mounted.unbind();
   mounted = undefined;
   delete root.dataset.deckytideHome;
   row?.removeAttribute("data-deckytide-recent");
@@ -199,7 +202,13 @@ function mount(place: Place, s: Selectors) {
     "\n[data-deckytide-home] :is(" +
     s.hero +
     "){opacity:0!important;pointer-events:none!important}";
-  mounted = { ...place, dock, style, prefs };
+  mounted = {
+    ...place,
+    dock,
+    style,
+    prefs,
+    unbind: bindHome({ ...place, dock }),
+  };
   root.dataset.deckytideHome = "";
   if (row) row.dataset.deckytideRecent = "";
   if (tabs) tabs.dataset.deckytideTabs = "";
@@ -224,16 +233,38 @@ export function start() {
   let pending = 0,
     stopped = false;
   let s = selectors();
-  const observer = new MutationObserver(() => {
+  let path: string | undefined;
+  function intact(m: Mount) {
+    return (
+      m.root.isConnected &&
+      m.dock.isConnected &&
+      m.style.isConnected &&
+      m.prefs.isConnected &&
+      (!m.row || m.row.isConnected) &&
+      (!m.tabs || m.tabs.isConnected)
+    );
+  }
+  const observer = new MutationObserver((records) => {
     if (pending || stopped) return;
-    if (
-      mounted?.dock.isConnected &&
-      mounted.style.isConnected &&
-      mounted.prefs.isConnected &&
-      mounted.row?.isConnected &&
-      mounted.tabs?.isConnected
-    )
-      return;
+    if (mounted && intact(mounted)) {
+      if (mounted.row && mounted.tabs) return;
+      // A late Home section matters, unrelated Steam notifications do not.
+      const wanted = [!mounted.row && s.recent, !mounted.tabs && s.tabs]
+        .filter(Boolean)
+        .join(",");
+      if (
+        !records.some((r) =>
+          Array.from(r.addedNodes).some(
+            (n) =>
+              n.nodeType === 1 &&
+              ((n as Element).matches(wanted) ||
+                (n as Element).querySelector(wanted)),
+          ),
+        )
+      )
+        return;
+    }
+    if (path && path !== "/" && !path.startsWith("/library/home")) return;
     pending = window.setTimeout(() => {
       pending = 0;
       scan();
@@ -250,6 +281,7 @@ export function start() {
         return;
       }
       const current = page();
+      path = current.path;
       if (observed !== current.doc) {
         observer.disconnect();
         observed = current.doc;
@@ -301,9 +333,24 @@ export function start() {
     s = selectors();
     scan();
   };
-  const unsubscribe = subscribe(scan);
+  const unsubscribe = subscribe(() => {
+    if (mounted && getPrefs().enabled && intact(mounted)) {
+      apply(mounted);
+      return;
+    }
+    scan();
+  });
   // Steam can replace its entire gamepad window without a mutation in the old one.
-  const timer = window.setInterval(scan, 2200);
+  const timer = window.setInterval(() => {
+    if (stopped || !getPrefs().enabled) return;
+    const now = page();
+    if (
+      now.doc !== observed ||
+      now.path !== path ||
+      (mounted && !intact(mounted))
+    )
+      scan();
+  }, 1200);
   scan();
   return () => {
     stopped = true;

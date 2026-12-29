@@ -33,7 +33,7 @@
   visibility: hidden !important;
 }
 
-/* Seamless SVG tiles. The contour lines move relative to the second swell. */
+/* Static SVG masks on two transform-only layers. */
 [data-deckytide-home]::before,
 [data-deckytide-home]::after {
   content: "" !important;
@@ -41,8 +41,8 @@
   position: fixed !important;
   pointer-events: none;
   inset: auto auto -3vh 0;
-  width: 220vw;
-  height: 39vh;
+  width: 128vw;
+  height: 36vh;
   z-index: -1;
   background: linear-gradient(
     to bottom,
@@ -51,7 +51,7 @@
   );
   -webkit-mask: url("waves/tide.svg") repeat-x 0 0 / 120vw 100%;
   opacity: calc(0.17 * var(--dtide-strength, 1));
-  animation: dtide-drift var(--dtide-time, 24s) linear infinite;
+  animation: dtide-drift var(--dtide-time, 24s) ease-in-out infinite alternate;
   animation-play-state: var(--dtide-state, running);
 }
 [data-deckytide-home]::after {
@@ -59,41 +59,23 @@
     url("waves/swell.svg") repeat-x 0 0 / 120vw 100%,
     url("waves/lines.svg") repeat-x 0 0 / 120vw 100%;
   opacity: calc(0.24 * var(--dtide-strength, 1));
-  animation-name: dtide-drift, dtide-lines;
-  animation-direction: reverse, normal;
-  animation-duration:
-    calc(var(--dtide-time, 24s) * 1.35), calc(var(--dtide-time, 24s) * 2);
-  animation-delay:
-    -6s,
-    -11s;
+  animation-direction: alternate-reverse;
+  animation-duration: calc(var(--dtide-time, 24s) * 0.72);
+  animation-delay: -5s;
 }
-@keyframes dtide-lines {
-  from {
-    -webkit-mask-position:
-      0 0,
-      0 0;
-  }
-  to {
-    -webkit-mask-position:
-      0 0,
-      -120vw 0;
-  }
+[data-deckytide-home][data-tide-idle]::before,
+[data-deckytide-home][data-tide-idle]::after {
+  animation-play-state: paused;
 }
 @keyframes dtide-drift {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  25% {
-    transform: translate3d(-30vw, -1.7vh, 0);
+  from {
+    transform: translate3d(0, 1.3vh, 0);
   }
   50% {
-    transform: translate3d(-60vw, 0, 0);
+    transform: translate3d(-14vw, -1.5vh, 0);
   }
-  75% {
-    transform: translate3d(-90vw, 1.7vh, 0);
-  }
-  100% {
-    transform: translate3d(-120vw, 0, 0);
+  to {
+    transform: translate3d(-28vw, 0.6vh, 0);
   }
 }
 [data-deckytide-recent] {
@@ -153,12 +135,6 @@
   outline: 3px solid var(--dtide-color) !important;
   outline-offset: 3px;
   box-shadow: 0 0 18px color-mix(in srgb, var(--dtide-color) 40%, transparent) !important;
-  animation: var(--dtide-pulse, dtide-breathe) 3.2s ease-in-out infinite;
-}
-@keyframes dtide-breathe {
-  50% {
-    outline-offset: 5px;
-  }
 }
 [data-deckytide-home]:has(
     :is(
@@ -258,7 +234,7 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
   :root {
     --dtide-state: paused !important;
     --dtide-transition: 0s !important;
-    --dtide-pulse: none !important;
+
     --dtide-lift: 1 !important;
   }
 }

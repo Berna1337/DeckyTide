@@ -50,6 +50,21 @@ const colors = [
 ];
 function open(label: Label, parent: HTMLElement) {
   try {
+    if (label === "Settings") {
+      // Settings may be a nested navigator rather than a callable function.
+      const urls = (parent.ownerDocument.defaultView?.SteamClient?.URL ??
+        window.SteamClient?.URL) as unknown as {
+        ExecuteSteamURL?: (url: string) => void;
+      };
+      if (typeof urls?.ExecuteSteamURL === "function") {
+        try {
+          return urls.ExecuteSteamURL("steam://open/settings/");
+        } catch {
+          /* use the gamepad route below */
+        }
+      }
+      return Navigation.Navigate("/settings/general");
+    }
     const steam = window.SteamUIStore;
     const win = steam?.GetFocusedWindowInstance?.();
     const nav =
@@ -69,10 +84,6 @@ function open(label: Label, parent: HTMLElement) {
         return nav?.Downloads
           ? nav.Downloads()
           : Navigation.Navigate("/downloads");
-      case "Settings":
-        return nav?.Settings
-          ? nav.Settings()
-          : Navigation.Navigate("/settings");
       case "Power":
         if (steam?.OpenPowerMenu)
           return steam.OpenPowerMenu(parent, () => parent.focus());
@@ -197,7 +208,7 @@ function Settings() {
         <div
           style={{ fontSize: "13px", padding: "4px 16px 10px", opacity: 0.86 }}
         >
-          Alpha 2 · {status}
+          Alpha 3 · {status}
         </div>
         {toggle("Snow light mode", "snow")}
         {choice("Accent", "accent", accents)}

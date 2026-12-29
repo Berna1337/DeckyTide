@@ -19,8 +19,8 @@ On the Steam Home screen, open **… → Decky → DeckyTide → Refresh Home**.
 
 ## Try it
 
-- Move down from recent games to Library, Store, Friends, Downloads, Settings and Power. Power requests Steam's menu. It never issues a shutdown command.
-- Change from OLED to Snow, choose a color and adjust the waves. Still freezes them and Off hides them. Reduce motion also stops the focus animation.
+- Press Down from recent games or Up from the Home tabs to enter the shortcut row. Steam handles Left, Right and A. DeckyTide remembers the last shortcut you focused while Home remains mounted. Power requests Steam's menu. It never issues a shutdown command.
+- Change from OLED to Snow, choose a color and adjust the waves. Still freezes them and Off hides them. The waves pause after eight seconds of inactivity and resume on interaction. Reduce motion keeps them still and removes scale transitions.
 - Select a shortcut under Edit shortcut to hide it or move it. Preferences are stored locally in Steam's browser storage.
 - Check that you can scroll through recent games, reach the native tabs and open a game page. A wide first cover is normal. If game names clip, disable Title above covers.
 

@@ -94,7 +94,7 @@ export function variables(p: Prefs) {
     --dtide-time:${time > 0 ? time : 24}s;
     --dtide-state:${p.reduced || time <= 0 ? "paused" : "running"};
     --dtide-layers:${time < 0 ? "none" : "block"};
-    ${p.reduced ? "--dtide-transition:0s;--dtide-pulse:none;--dtide-lift:1;" : ""}
+    ${p.reduced ? "--dtide-transition:0s;--dtide-lift:1;" : ""}
   }`;
 }
 export const getPrefs = () => current;
