@@ -99,12 +99,24 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
       document.querySelectorAll("[data-deckytide-recent]").length,
       1,
     );
+    const css = document.querySelector("style").textContent;
+    assert.doesNotMatch(css, /data:image|dtide-drift|tide-idle|@keyframes/);
+    const homeRoot = document.querySelector("[data-deckytide-home]");
     assert.equal(
-      document
-        .querySelector("style")
-        .textContent.match(/data:image\/svg\+xml;base64/g).length,
-      3,
+      window.getComputedStyle(homeRoot).backgroundColor,
+      "rgb(0, 0, 0)",
     );
+    const hero = document.createElement("div");
+    hero.className =
+      "gamepadhomerecentgames_RecentGamesBackgroundContainer_xyz";
+    const img = document.createElement("img");
+    hero.append(img);
+    homeRoot.prepend(hero);
+    assert.notEqual(window.getComputedStyle(hero).opacity, "0");
+    img.dispatchEvent(new window.Event("error"));
+    assert.equal(img.hasAttribute("data-deckytide-broken"), true);
+    img.dispatchEvent(new window.Event("load"));
+    assert.equal(img.hasAttribute("data-deckytide-broken"), false);
   }
   for (const el of dock().querySelectorAll(".tide-item")) el.click();
   assert.deepEqual(
@@ -156,7 +168,12 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.equal(document.activeElement.textContent, "Library");
   assert.equal(move(settings, 11), false);
   assert.equal(move(settings, 10), false);
+  const screen = row.closest("[data-deckytide-home]");
+  screen.scrollTop = 420;
+  row.scrollLeft = 276;
   assert.equal(move(tab, 9), true);
+  assert.equal(screen.scrollTop, 0);
+  assert.equal(row.scrollLeft, 276);
   assert.equal(document.activeElement, settings);
   assert.equal(move(tabs.lastChild, 9), false);
   // Exercise the Steam navigation-node path independently of ordinary DOM focus.
@@ -188,8 +205,8 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.ok(
     !rules.includes("mask-position") && !rules.includes("dtide-breathe"),
   );
-  assert.match(rules, /data-tide-idle/);
-  await click("Snow light mode");
+  assert.doesNotMatch(rules, /data-tide-idle/);
+  await click("Snow controls");
   assert.equal(
     JSON.parse(localStorage.getItem("deckytide.preferences.v1")).snow,
     true,

@@ -197,19 +197,42 @@ function mount(place: Place, s: Selectors) {
   dock.dataset.generation = String(revision);
   style.id = "deckytide-theme";
   prefs.id = "deckytide-options";
+  const art = "[data-deckytide-home] :is(" + s.hero + ")";
   style.textContent =
     css +
-    "\n[data-deckytide-home] :is(" +
-    s.hero +
-    "){opacity:0!important;pointer-events:none!important}";
+    "\n" +
+    art +
+    "{background-color:#000!important;pointer-events:none!important;mask-image:linear-gradient(to bottom,#000 20%,rgba(0,0,0,.7) 50%,transparent 86%)!important}";
+  // A reused image node may fail on one shortcut and succeed on the next.
+  function checkImage(event: Event) {
+    const img = event.target as HTMLImageElement;
+    if (img.tagName === "IMG" && img.closest(s.hero))
+      img.toggleAttribute("data-deckytide-broken", event.type === "error");
+  }
+  root.addEventListener("load", checkImage, true);
+  root.addEventListener("error", checkImage, true);
+  const releaseInput = bindHome({ ...place, dock });
   mounted = {
     ...place,
     dock,
     style,
     prefs,
-    unbind: bindHome({ ...place, dock }),
+    unbind() {
+      releaseInput();
+      root.removeEventListener("load", checkImage, true);
+      root.removeEventListener("error", checkImage, true);
+      root
+        .querySelectorAll("[data-deckytide-broken]")
+        .forEach((img) => img.removeAttribute("data-deckytide-broken"));
+    },
   };
   root.dataset.deckytideHome = "";
+  root
+    .querySelectorAll<HTMLImageElement>(":is(" + s.hero + ") img")
+    .forEach((img) => {
+      if (img.complete && !img.naturalWidth)
+        img.setAttribute("data-deckytide-broken", "");
+    });
   if (row) row.dataset.deckytideRecent = "";
   if (tabs) tabs.dataset.deckytideTabs = "";
   apply(mounted);

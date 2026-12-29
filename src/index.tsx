@@ -27,8 +27,6 @@ import {
   labels,
   save,
   spacing,
-  speeds,
-  strengths,
   usePrefs,
 } from "./preferences";
 
@@ -177,7 +175,7 @@ function Settings() {
   );
   const choice = (
     label: string,
-    key: "speed" | "intensity" | "accent" | "spacing",
+    key: "accent" | "spacing",
     options: object,
   ) => (
     <PanelSectionRow>
@@ -208,12 +206,10 @@ function Settings() {
         <div
           style={{ fontSize: "13px", padding: "4px 16px 10px", opacity: 0.86 }}
         >
-          Alpha 3 · {status}
+          Alpha 4 · {status}
         </div>
-        {toggle("Snow light mode", "snow")}
+        {toggle("Snow controls", "snow")}
         {choice("Accent", "accent", accents)}
-        {choice("Wave speed", "speed", speeds)}
-        {choice("Wave intensity", "intensity", strengths)}
         {choice("Cover spacing", "spacing", spacing)}
         {toggle("Title above covers", "above")}
         {toggle("Reduce motion", "reduced")}

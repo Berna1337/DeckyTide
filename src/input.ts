@@ -41,16 +41,33 @@ export function bindHome({ root, row, tabs, dock }: Area) {
   const up = GamepadButton?.DIR_UP ?? 9,
     down = GamepadButton?.DIR_DOWN ?? 10;
   let last: HTMLElement | undefined;
-  let timer = 0;
-  function idle() {
-    root.dataset.tideIdle = "";
-    timer = 0;
+  let frame = 0;
+  // Home's carousel and dock share one vertical viewport. Keep the carousel's
+  // horizontal scroll and Steam's selected game intact when returning from tabs.
+  function showGames() {
+    for (
+      let el: HTMLElement | null = dock.parentElement;
+      el;
+      el = el.parentElement
+    ) {
+      if (el.scrollTop && (!row || el.contains(row))) el.scrollTop = 0;
+      if (el === root) break;
+    }
   }
-  function wake() {
-    if (!view) return;
-    delete root.dataset.tideIdle;
-    if (timer) view.clearTimeout(timer);
-    timer = view.setTimeout(idle, 8000);
+  function returnToTop() {
+    showGames();
+    if (frame) view?.cancelAnimationFrame?.(frame);
+    // Steam also schedules a focus scroll. Correct that once, before paint.
+    frame =
+      view?.requestAnimationFrame?.(() => {
+        frame = 0;
+        if (
+          dock.isConnected &&
+          (dock.contains(root.ownerDocument.activeElement) ||
+            dock.querySelector(".gpfocus"))
+        )
+          showGames();
+      }) ?? 0;
   }
   function remember(e: Event) {
     const target = e.target as HTMLElement | null;
@@ -88,19 +105,14 @@ export function bindHome({ root, row, tabs, dock }: Area) {
     e.stopImmediatePropagation();
     detail.event?.preventDefault?.();
     detail.event?.stopPropagation?.();
-    next.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-    wake();
+    if (fromTabs) returnToTop();
+    else next.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   }
   view?.addEventListener("vgp_ondirection", cross, true);
   dock.addEventListener("focusin", remember);
-  const events = ["pointerdown", "focusin", "vgp_ondirection", "keydown"];
-  for (const name of events) root.addEventListener(name, wake, true);
-  wake();
   return () => {
     view?.removeEventListener("vgp_ondirection", cross, true);
     dock.removeEventListener("focusin", remember);
-    for (const name of events) root.removeEventListener(name, wake, true);
-    view?.clearTimeout(timer);
-    delete root.dataset.tideIdle;
+    if (frame) view?.cancelAnimationFrame?.(frame);
   };
 }

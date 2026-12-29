@@ -1,6 +1,6 @@
 # DeckyTide
 
-A standalone Decky plugin that adds a wave background and a row of shortcuts to Steam Deck Home. It keeps Steam's recent games, artwork and Home tabs.
+A standalone Decky plugin that adds circular shortcuts to Steam Deck Home. Steam supplies the selected game or app’s background artwork, which fades to black. Missing artwork leaves a black background.
 
 **Hardware test build** · [Download the newest prerelease](https://github.com/Berna1337/DeckyTide/releases). Steam client updates can change Home markup or controller focus. Please include your Steam client channel and interface scale with any issue.
 
@@ -15,16 +15,17 @@ A standalone Decky plugin that adds a wave background and a row of shortcuts to 
 
 On the Steam Home screen, open **… → Decky → DeckyTide → Refresh Home**. This rescans the gamepad window, reloads the styles and rebuilds the shortcut row while keeping your settings. The number in the status line tracks manual refreshes.
 
-**Home active** or **Layout active** means the plugin located the screen. If you see **Home not found** or **Waiting for Home** while on Home, include the status line and a screenshot in your report. Turn on Snow light mode for a clear visual check.
+**Home active** or **Layout active** means the plugin located the screen. If you see **Home not found** or **Waiting for Home** while on Home, include the status line and a screenshot in your report. Turn on Snow controls for a clear visual check.
 
 ## Try it
 
 - Press Down from recent games or Up from the Home tabs to enter the shortcut row. Steam handles Left, Right and A. DeckyTide remembers the last shortcut you focused while Home remains mounted. Power requests Steam's menu. It never issues a shutdown command.
-- Change from OLED to Snow, choose a color and adjust the waves. Still freezes them and Off hides them. The waves pause after eight seconds of inactivity and resume on interaction. Reduce motion keeps them still and removes scale transitions.
+- Press Up from What’s New to focus the shortcuts and restore the games view in one step. Press Up again to focus the games.
+- Snow controls changes the shortcut discs, header and footer. The artwork and black fallback stay the same. Reduce motion removes scale transitions.
 - Select a shortcut under Edit shortcut to hide it or move it. Preferences are stored locally in Steam's browser storage.
 - Check that you can scroll through recent games, reach the native tabs and open a game page. A wide first cover is normal. If game names clip, disable Title above covers.
 
-Disable **Enable on Home** for the stock layout, or uninstall through Decky. The plugin checks Steam’s Home classes, navigation route and layout before applying the theme. All graphics are bundled. No CSS Loader, Python service, root flag or external asset downloads are required.
+Disable **Enable on Home** for the stock layout, or uninstall through Decky. The plugin checks Steam’s Home classes, navigation route and layout before applying the theme. Icons are bundled. Steam manages its own artwork. No CSS Loader, Python service, root flag or external asset downloads are required.
 
 ## Development
 

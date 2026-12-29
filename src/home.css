@@ -2,18 +2,11 @@
    Use native row widths and leave focus management to Steam. */
 [data-deckytide-home] {
   isolation: isolate;
-  background: var(--dtide-bg, #000) !important;
+  background: #000 !important;
   --dtide-color: var(--dtide-accent, #00dec7);
-  --dtide-text: var(--dtide-fg, #f6fcff);
+  --dtide-text: #f6fcff;
 }
-[data-deckytide-home]
-  :is(
-    :is(
-      .gamepadhomerecentgames_RecentGamesBackgroundContainer,
-      [class*="gamepadhomerecentgames_RecentGamesBackgroundContainer_"]
-    ),
-    .Ii-H-52Dzjw-
-  ),
+/* Steam owns image selection, preloading and transitions. */
 [data-deckytide-home]
   :is(
     .gamepadhomerecentgames_RecentGamesBackgroundFadeGradient,
@@ -33,50 +26,13 @@
   visibility: hidden !important;
 }
 
-/* Static SVG masks on two transform-only layers. */
-[data-deckytide-home]::before,
-[data-deckytide-home]::after {
-  content: "" !important;
-  display: var(--dtide-layers, block);
-  position: fixed !important;
-  pointer-events: none;
-  inset: auto auto -3vh 0;
-  width: 128vw;
-  height: 36vh;
-  z-index: -1;
-  background: linear-gradient(
-    to bottom,
-    var(--dtide-color) 25%,
-    transparent 100%
-  );
-  -webkit-mask: url("waves/tide.svg") repeat-x 0 0 / 120vw 100%;
-  opacity: calc(0.17 * var(--dtide-strength, 1));
-  animation: dtide-drift var(--dtide-time, 24s) ease-in-out infinite alternate;
-  animation-play-state: var(--dtide-state, running);
+[data-deckytide-home] [data-deckytide-broken] {
+  visibility: hidden !important;
 }
-[data-deckytide-home]::after {
-  -webkit-mask:
-    url("waves/swell.svg") repeat-x 0 0 / 120vw 100%,
-    url("waves/lines.svg") repeat-x 0 0 / 120vw 100%;
-  opacity: calc(0.24 * var(--dtide-strength, 1));
-  animation-direction: alternate-reverse;
-  animation-duration: calc(var(--dtide-time, 24s) * 0.72);
-  animation-delay: -5s;
-}
-[data-deckytide-home][data-tide-idle]::before,
-[data-deckytide-home][data-tide-idle]::after {
-  animation-play-state: paused;
-}
-@keyframes dtide-drift {
-  from {
-    transform: translate3d(0, 1.3vh, 0);
-  }
-  50% {
-    transform: translate3d(-14vw, -1.5vh, 0);
-  }
-  to {
-    transform: translate3d(-28vw, 0.6vh, 0);
-  }
+[data-deckytide-home]
+  :is([class*="RecentGamesBackgroundImage_"], ._--wf8MurgEk-) {
+  object-fit: cover !important;
+  object-position: center;
 }
 [data-deckytide-recent] {
   position: relative;
@@ -159,7 +115,7 @@
   )
   * {
   color: var(--dtide-text) !important;
-  text-shadow: none !important;
+  text-shadow: 0 1px 5px #000d !important;
   font-weight: 650;
 }
 [data-deckytide-tabs] {
@@ -183,10 +139,10 @@
     :is(.gamepadtabbedpage_Tab, [class*="gamepadtabbedpage_Tab_"]),
     .ClGEWqq4TSI-
   ) {
-  color: var(--dtide-fg, #f6fcff) !important;
+  color: var(--dtide-text) !important;
   background: transparent !important;
   font-weight: 600;
-  text-shadow: none !important;
+  text-shadow: 0 1px 5px #000d !important;
   border-radius: 9px !important;
   transition: box-shadow var(--dtide-transition, 180ms) ease;
 }
@@ -232,7 +188,6 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --dtide-state: paused !important;
     --dtide-transition: 0s !important;
 
     --dtide-lift: 1 !important;
@@ -252,6 +207,7 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
   width: 100%;
   margin: 1.6vh 0 4vh;
   color: var(--dtide-text);
+  text-shadow: 0 1px 5px #000d;
 }
 #deckytide-dock .tide-row {
   display: flex;
@@ -269,7 +225,7 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
   font-weight: 600;
   line-height: 1.28;
   gap: 1vh;
-  text-shadow: none;
+  text-shadow: 0 1px 5px #000d;
   color: var(--dtide-text);
   background: none;
   outline: none;
