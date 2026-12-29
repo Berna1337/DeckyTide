@@ -1,0 +1,65 @@
+name: Publish DeckyTide prerelease
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['package.json', '.github/workflows/release.yml']
+permissions:
+  contents: read
+concurrency: deckytide-release
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Check out the exact event commit
+        run: |
+          format=sha1
+          if [[ ${#GITHUB_SHA} == 64 ]]; then format=sha256; fi
+          git init --object-format="$format" .
+          git fetch --no-tags --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run package
+      - id: version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          sha256sum "DeckyTide-$version.zip" > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: installer
+          path: |
+            DeckyTide-*.zip
+            SHA256SUMS
+          if-no-files-found: error
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: installer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          sha256sum -c SHA256SUMS
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists. Skipping publication."
+            exit 0
+          fi
+          gh release create "$TAG" "DeckyTide-${TAG#v}.zip" SHA256SUMS \
+            --target "$GITHUB_SHA" --prerelease --title "DeckyTide $TAG" \
+            --notes "Install the DeckyTide ZIP through Decky Developer settings. Disable previous Home themes before testing. This alpha has not been tested on Steam Deck hardware."

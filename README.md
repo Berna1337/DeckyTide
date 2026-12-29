@@ -1,28 +1,27 @@
-# Steam Deck Home theme
+# DeckyTide
 
-A CSS Loader theme for Steam Deck with flowing waves, rounded covers and a choice of OLED or Snow. This is an early test build. The project name is provisional.
+A standalone Decky plugin that adds a wave background and a row of shortcuts to Steam Deck Home. It keeps Steam's recent games, artwork and Home tabs.
 
-## Installation
+**Hardware test build** · [Download the newest prerelease](https://github.com/Berna1337/DeckyTide/releases). Steam client updates can change Home markup or controller focus. Please include your Steam client channel and interface scale with any issue.
 
-Clone this repository into `~/homebrew/themes/steam-deck-css-theme` or use the ZIP instructions below. If you download the GitHub source ZIP, rename the extracted folder to remove the branch suffix.
+## Install
 
-Place the steam-deck-css-theme folder directly inside ~/homebrew/themes/ in Desktop Mode.
-Check that ~/homebrew/themes/steam-deck-css-theme/theme.json exists. Keep this folder name for the wave assets.
-In Gaming Mode, open Decky → CSS Loader, refresh themes and enable steam-deck-css-theme.
-Disable competing Home, carousel and background styles during the first test.
+1. Install Decky Loader. Disable any other Home layout theme, including the earlier CSS Loader prototype.
+2. Download the **DeckyTide-…zip** release asset. Leave the ZIP intact. GitHub's automatic source archives do not include the compiled plugin.
+3. In Gaming Mode open **… → Decky → Settings**. Enable developer mode in Decky's General settings if necessary. In Developer choose **Install Plugin from ZIP** and select the file.
+4. Return to Home. Open **… → Decky → DeckyTide** to adjust the theme. Repeat the ZIP install with a newer version to update.
 
-Start on OLED. Move across several games, return to the first, move down to the
-tabs and back, then open a game page and return. Switch to Snow and check the
-status area and bottom prompts. The last-played capsule can be wide. Steam
-manages cover art, row scrolling, focus, status icons and button assignments.
+## Try it
 
-If the title clips, set Title to Native. Still freezes the waves, Off removes
-them. Reduced stops the custom wave and focus motion. OS reduced motion also
-takes priority. Accent sets both the waves and the highlight. For a performance
-comparison, try Still or Off. If waves are absent, verify steam-deck-css-theme/waves contains
-three SVGs and the theme is not nested inside a second steam-deck-css-theme folder.
+- Move down from recent games to Library, Store, Friends, Downloads, Settings and Power. Power requests Steam's menu. It never issues a shutdown command.
+- Change from OLED to Snow, choose a color and adjust the waves. Still freezes them and Off hides them. Reduce motion also stops the focus animation.
+- Select a shortcut under Edit shortcut to hide it or move it. Preferences are stored locally in Steam's browser storage.
+- Check that you can scroll through recent games, reach the native tabs and open a game page. A wide first cover is normal. If game names clip, disable Title above covers.
 
-For feedback include a Home screenshot, Steam client channel and interface
-scale. This is a CSS-only prototype with no scripts or additional plugins.
-Disable steam-deck-css-theme in CSS Loader to revert. To uninstall, remove only the steam-deck-css-theme
-folder after disabling it and refresh themes.
+Disable **Enable on Home** for the stock layout, or uninstall through Decky. If the expected Home elements are missing the plugin leaves that screen alone. All graphics are bundled. No CSS Loader, Python service, root flag or external asset downloads are required.
+
+## Development
+
+Use Node 24, npm, and Python 3 for packaging. Run `npm ci --ignore-scripts` followed by `npm run package`. Tests exercise the compiled plugin in a simulated Steam DOM. Actual controller behavior and Steam navigation still require a Deck. Changing the alpha version in package.json and the lockfile on main triggers the prerelease workflow.
+
+The original CSS Loader prototype is preserved in [Git history](https://github.com/Berna1337/DeckyTide/tree/299a7d2ef78843871f4d7f5ab14fa69a9fbe4d17).

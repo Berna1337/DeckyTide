@@ -1,0 +1,10 @@
+{
+  "name": "DeckyTide",
+  "author": "Berna1337",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["home", "customization", "shortcuts"],
+    "description": "Steam Deck Home with animated waves, circular shortcuts and two palettes."
+  }
+}

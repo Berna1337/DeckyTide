@@ -1,0 +1,329 @@
+/* DeckyTide • Home only. The short selectors are alternate Steam client names.
+   Use native row widths and leave focus management to Steam. */
+[data-deckytide-home] {
+  isolation: isolate;
+  background: var(--dtide-bg, #000) !important;
+  --dtide-color: var(--dtide-accent, #00dec7);
+  --dtide-text: var(--dtide-fg, #f6fcff);
+}
+[data-deckytide-home]
+  :is(
+    :is(
+      .gamepadhomerecentgames_RecentGamesBackgroundContainer,
+      [class*="gamepadhomerecentgames_RecentGamesBackgroundContainer_"]
+    ),
+    .Ii-H-52Dzjw-
+  ),
+[data-deckytide-home]
+  :is(
+    .gamepadhomerecentgames_RecentGamesBackgroundFadeGradient,
+    [class*="gamepadhomerecentgames_RecentGamesBackgroundFadeGradient_"]
+  ) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+[data-deckytide-home]
+  :is(
+    :is(
+      .gamepadhomerecentgames_RecentGamesHeader,
+      [class*="gamepadhomerecentgames_RecentGamesHeader_"]
+    ),
+    .ErgydTLYErw-
+  ) {
+  visibility: hidden !important;
+}
+
+/* Seamless SVG tiles. The contour lines move relative to the second swell. */
+[data-deckytide-home]::before,
+[data-deckytide-home]::after {
+  content: "" !important;
+  display: var(--dtide-layers, block);
+  position: fixed !important;
+  pointer-events: none;
+  inset: auto auto -3vh 0;
+  width: 220vw;
+  height: 39vh;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    var(--dtide-color) 25%,
+    transparent 100%
+  );
+  -webkit-mask: url("waves/tide.svg") repeat-x 0 0 / 120vw 100%;
+  opacity: calc(0.17 * var(--dtide-strength, 1));
+  animation: dtide-drift var(--dtide-time, 24s) linear infinite;
+  animation-play-state: var(--dtide-state, running);
+}
+[data-deckytide-home]::after {
+  -webkit-mask:
+    url("waves/swell.svg") repeat-x 0 0 / 120vw 100%,
+    url("waves/lines.svg") repeat-x 0 0 / 120vw 100%;
+  opacity: calc(0.24 * var(--dtide-strength, 1));
+  animation-name: dtide-drift, dtide-lines;
+  animation-direction: reverse, normal;
+  animation-duration:
+    calc(var(--dtide-time, 24s) * 1.35), calc(var(--dtide-time, 24s) * 2);
+  animation-delay:
+    -6s,
+    -11s;
+}
+@keyframes dtide-lines {
+  from {
+    -webkit-mask-position:
+      0 0,
+      0 0;
+  }
+  to {
+    -webkit-mask-position:
+      0 0,
+      -120vw 0;
+  }
+}
+@keyframes dtide-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-30vw, -1.7vh, 0);
+  }
+  50% {
+    transform: translate3d(-60vw, 0, 0);
+  }
+  75% {
+    transform: translate3d(-90vw, 1.7vh, 0);
+  }
+  100% {
+    transform: translate3d(-120vw, 0, 0);
+  }
+}
+[data-deckytide-recent] {
+  position: relative;
+  min-height: 56vh;
+}
+[data-deckytide-recent]
+  :is(
+    :is(
+      .basicgamecarousel_CarouselCapsuleBackgroundGlow,
+      [class*="basicgamecarousel_CarouselCapsuleBackgroundGlow_"]
+    ),
+    .TO12nBtGBG0-
+  ) {
+  opacity: 0 !important;
+}
+[data-deckytide-recent]
+  :is(
+    :is(.appportrait_LibraryItemBox, [class*="appportrait_LibraryItemBox_"]),
+    ._8yMpZzQWXLQ-,
+    :is(
+      .basicgamecarousel_TextBoxCarouselContents,
+      [class*="basicgamecarousel_TextBoxCarouselContents_"]
+    ),
+    .vBiGF8lDUsk-
+  ) {
+  border-radius: 17px !important;
+  scale: var(--dtide-size, 0.965);
+  box-shadow: 0 4px 12px #00142724 !important;
+  transition: scale var(--dtide-transition, 180ms) ease-out !important;
+}
+[data-deckytide-recent]
+  :is(
+    :is(.appportrait_LibraryItemBox, [class*="appportrait_LibraryItemBox_"]),
+    ._8yMpZzQWXLQ-
+  )
+  :is(
+    img,
+    :is(.appportrait_PortraitImage, [class*="appportrait_PortraitImage_"]),
+    .u3hyiCLBqlw-,
+    :is(.libraryassetimage_Container, [class*="libraryassetimage_Container_"]),
+    .pkvzFzigwfA-
+  ) {
+  border-radius: 17px !important;
+}
+[data-deckytide-recent]
+  :is(
+    :is(.appportrait_LibraryItemBox, [class*="appportrait_LibraryItemBox_"]),
+    ._8yMpZzQWXLQ-,
+    :is(
+      .basicgamecarousel_TextBoxCarouselContents,
+      [class*="basicgamecarousel_TextBoxCarouselContents_"]
+    ),
+    .vBiGF8lDUsk-
+  ).gpfocus {
+  scale: calc(var(--dtide-size, 0.965) * var(--dtide-lift, 1.025));
+  outline: 3px solid var(--dtide-color) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--dtide-color) 40%, transparent) !important;
+  animation: var(--dtide-pulse, dtide-breathe) 3.2s ease-in-out infinite;
+}
+@keyframes dtide-breathe {
+  50% {
+    outline-offset: 5px;
+  }
+}
+[data-deckytide-home]:has(
+    :is(
+      :is(.appportrait_LibraryItemBox, [class*="appportrait_LibraryItemBox_"]),
+      ._8yMpZzQWXLQ-
+    ).gpfocus
+  )
+  > div
+  > :is(
+    :is(.focusring_FocusRing, [class*="focusring_FocusRing_"]),
+    .bXqaBMkoZYQ-
+  ) {
+  opacity: 0 !important;
+}
+[data-deckytide-recent]
+  :is(
+    :is(
+      .basicgamecarousel_CarouselGameLabelWrapper,
+      [class*="basicgamecarousel_CarouselGameLabelWrapper_"]
+    ),
+    .bxuznikjijI-
+  )
+  * {
+  color: var(--dtide-text) !important;
+  text-shadow: none !important;
+  font-weight: 650;
+}
+[data-deckytide-tabs] {
+  margin-top: 3vh !important;
+}
+[data-deckytide-tabs]
+  :is(
+    :is(.gamepadtabbedpage_TabRow, [class*="gamepadtabbedpage_TabRow_"]),
+    .JeCIcIztz4Q-,
+    :is(
+      .gamepadtabbedpage_TabRowTabs,
+      [class*="gamepadtabbedpage_TabRowTabs_"]
+    ),
+    .tBioPWX97m8-
+  ) {
+  background: transparent !important;
+  justify-content: center;
+}
+[data-deckytide-tabs]
+  :is(
+    :is(.gamepadtabbedpage_Tab, [class*="gamepadtabbedpage_Tab_"]),
+    .ClGEWqq4TSI-
+  ) {
+  color: var(--dtide-fg, #f6fcff) !important;
+  background: transparent !important;
+  font-weight: 600;
+  text-shadow: none !important;
+  border-radius: 9px !important;
+  transition: box-shadow var(--dtide-transition, 180ms) ease;
+}
+[data-deckytide-tabs]
+  :is(
+    :is(.gamepadtabbedpage_Tab, [class*="gamepadtabbedpage_Tab_"]),
+    .ClGEWqq4TSI-
+  ):is(
+    :is(.gamepadtabbedpage_Selected, [class*="gamepadtabbedpage_Selected_"]),
+    .PCyR5hQQwH4-
+  ) {
+  box-shadow: inset 0 -3px var(--dtide-accent, #00dec7) !important;
+}
+[data-deckytide-tabs]
+  :is(
+    :is(.gamepadtabbedpage_Tab, [class*="gamepadtabbedpage_Tab_"]),
+    .ClGEWqq4TSI-
+  ).gpfocus {
+  background: var(--dtide-accent, #00dec7) !important;
+  color: #071321 !important;
+}
+/* Keep the actual glyphs and prompts. Only recolour while Home has focus. */
+body:has([data-deckytide-home] .gpfocus) :is(#header, #Footer) {
+  background: var(--dtide-bg, #000) !important;
+  color: var(--dtide-fg, #f6fcff) !important;
+  box-shadow: none !important;
+}
+body:has([data-deckytide-home] .gpfocus)
+  :is(#header, #Footer)
+  :is(
+    :is(.header_HeaderItem, [class*="header_HeaderItem_"]),
+    .b2KPbm3TAf0-,
+    :is(
+      .actionbuttonlegenditem_ActionButtonLabel,
+      [class*="actionbuttonlegenditem_ActionButtonLabel_"]
+    ),
+    .s041b-98ijs-
+  ) {
+  color: var(--dtide-fg, #f6fcff) !important;
+}
+body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
+  filter: var(--dtide-glyph, none);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dtide-state: paused !important;
+    --dtide-transition: 0s !important;
+    --dtide-pulse: none !important;
+    --dtide-lift: 1 !important;
+  }
+}
+[data-deckytide-recent][data-above]
+  :is([class*="CarouselGameLabelWrapper"], .bxuznikjijI-) {
+  top: var(--dtide-title-top, auto) !important;
+  bottom: calc(100% + 0.5rem) !important;
+  padding-top: 0 !important;
+  color: var(--dtide-text) !important;
+}
+#deckytide-dock {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 1.6vh 0 4vh;
+  color: var(--dtide-text);
+}
+#deckytide-dock .tide-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(4px, 1.3vw, 30px);
+}
+#deckytide-dock .tide-item {
+  display: flex;
+  flex-direction: column;
+  width: clamp(66px, 8.7vw, 166px);
+  align-items: center;
+  cursor: pointer;
+  font-size: clamp(12px, 1.44vw, 27px);
+  font-weight: 600;
+  line-height: 1.28;
+  gap: 1vh;
+  text-shadow: none;
+  color: var(--dtide-text);
+  background: none;
+  outline: none;
+}
+#deckytide-dock .tide-icon {
+  width: clamp(42px, min(6vw, 9.4vh), 116px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: var(--dtide-disc, #19283d);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 1px 1px #ffffff42,
+    0 5px 13px #001c3021;
+  transition: transform var(--dtide-transition, 160ms) ease;
+}
+#deckytide-dock
+  .tide-item:is(:focus, :hover, .gpfocus, :focus-within)
+  .tide-icon {
+  outline: 3px solid var(--dtide-color);
+  outline-offset: 3px;
+  transform: scale(var(--dtide-lift, 1.06));
+}
+#deckytide-dock .tide-item:active .tide-icon {
+  transform: scale(0.97);
+}
+#deckytide-dock .tide-icon svg {
+  width: 48%;
+  height: 48%;
+}
+#deckytide-dock:empty {
+  display: none;
+}
