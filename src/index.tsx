@@ -206,7 +206,7 @@ function Settings() {
         <div
           style={{ fontSize: "13px", padding: "4px 16px 10px", opacity: 0.86 }}
         >
-          Alpha 5 · {status}
+          Alpha 6 · {status}
         </div>
         {toggle("Snow controls", "snow")}
         {choice("Accent", "accent", accents)}

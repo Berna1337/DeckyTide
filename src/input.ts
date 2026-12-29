@@ -1,3 +1,4 @@
+import { getPrefs } from "./preferences";
 import { GamepadButton } from "@decky/ui";
 
 type SteamNode = {
@@ -63,23 +64,60 @@ export function bindHome({ root, row, tabs, dock }: Area) {
     }
     return root;
   }
-  function align(box: HTMLElement, top: number, target: HTMLElement) {
+  let movingToTabs = false;
+  function cancel() {
     if (frame) view?.cancelAnimationFrame?.(frame);
-    const restore = () => {
-      if (box.scrollTop !== top) box.scrollTop = top;
-    };
-    restore();
-    // Steam may issue a late focus scroll. Cancel this correction on a new crossing.
-    frame =
-      view?.requestAnimationFrame?.(() => {
-        frame = 0;
-        if (
-          target.isConnected &&
-          (target.contains(root.ownerDocument.activeElement) ||
-            target.classList.contains("gpfocus"))
-        )
-          restore();
-      }) ?? 0;
+    frame = 0;
+    movingToTabs = false;
+  }
+
+  // Capture the offset before BTakeFocus. Steam may scroll synchronously
+  // as part of focusing the target, before our first animation frame.
+  function align(
+    box: HTMLElement,
+    start: number,
+    top: number,
+    toTabs: boolean,
+    animate: boolean,
+  ) {
+    cancel();
+    const distance = top - start;
+    const reduced =
+      getPrefs().reduced ||
+      view?.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (
+      !view?.requestAnimationFrame ||
+      !animate ||
+      reduced ||
+      Math.abs(distance) < 2
+    ) {
+      box.scrollTop = top;
+      if (view?.requestAnimationFrame) {
+        frame = view.requestAnimationFrame(() => {
+          frame = 0;
+          if (box.isConnected && box.scrollTop !== top) box.scrollTop = top;
+        });
+      }
+      return;
+    }
+    movingToTabs = toTabs;
+    const duration = Math.min(270, 135 + Math.abs(distance) * 0.24);
+    const began = view.performance.now();
+    box.scrollTop = start;
+    function tick(now: number) {
+      frame = 0;
+      if (!box.isConnected || !dock.isConnected || !view) {
+        movingToTabs = false;
+        return;
+      }
+      const t = Math.max(0, Math.min(1, (now - began) / duration));
+      // Fast response with a gentle start and a longer deceleration.
+      const eased = 1 - (1 - t) ** 3 * (1 + 2 * t);
+      box.scrollTop = start + distance * eased;
+      if (t < 1) frame = view.requestAnimationFrame(tick);
+      else movingToTabs = false;
+    }
+    frame = view.requestAnimationFrame(tick);
   }
   function destination() {
     if (!tabs) return null;
@@ -119,7 +157,10 @@ export function bindHome({ root, row, tabs, dock }: Area) {
       return;
     if (source.closest('[role="dialog"],[aria-modal="true"],[inert]')) return;
     if (dock.contains(source)) {
-      if (dir !== down) return;
+      if (dir !== down) {
+        cancel();
+        return;
+      }
       const next = destination();
       if (!next) return;
       const box = scroller();
@@ -132,9 +173,11 @@ export function bindHome({ root, row, tabs, dock }: Area) {
         tabsTop !== undefined && tabsTop > gamesTop
           ? tabsTop
           : Math.max(0, sectionTop);
+      const start = box.scrollTop;
       if (!enter(next, dir)) return;
+      tabsTop = top;
       consume(e, detail.event);
-      align(box, top, next);
+      align(box, start, top, true, true);
       return;
     }
     const fromRow =
@@ -146,27 +189,36 @@ export function bindHome({ root, row, tabs, dock }: Area) {
     );
     const fromTabs =
       dir === up && tab && (!tabs || tabs.contains(tab) || tab.contains(tabs));
-    if (!fromRow && !fromTabs) return;
+    if (!fromRow && !fromTabs) {
+      cancel();
+      return;
+    }
     const next =
       last && dock.contains(last)
         ? last
         : dock.querySelector<HTMLElement>(".tide-item");
     if (!next?.isConnected) return;
     const box = scroller();
-    if (fromRow) gamesTop = box.scrollTop;
+    const start = box.scrollTop;
+    if (fromRow) gamesTop = start;
     else {
       previousTab = source.closest<HTMLElement>(tabSelector) ?? source;
-      tabsTop = box.scrollTop;
+      // A reversal must not save a half-scrolled position as the tab destination.
+      if (!movingToTabs) tabsTop = start;
     }
     if (!enter(next, dir)) return;
     consume(e, detail.event);
-    align(box, gamesTop, next);
+    align(box, start, gamesTop, false, !!fromTabs);
   }
   view?.addEventListener("vgp_ondirection", cross, true);
   dock.addEventListener("focusin", remember);
+  root.addEventListener("wheel", cancel, { capture: true, passive: true });
+  root.addEventListener("pointerdown", cancel, true);
   return () => {
     view?.removeEventListener("vgp_ondirection", cross, true);
     dock.removeEventListener("focusin", remember);
-    if (frame) view?.cancelAnimationFrame?.(frame);
+    root.removeEventListener("wheel", cancel, true);
+    root.removeEventListener("pointerdown", cancel, true);
+    cancel();
   };
 }

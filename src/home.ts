@@ -208,7 +208,7 @@ function mount(place: Place, s: Selectors) {
     "\n" +
     art +
     "{pointer-events:none!important;background-color:transparent!important}" +
-    "\n[data-deckytide-art] :is(" +
+    "\n:is([data-deckytide-art],[data-deckytide-waiting]) :is(" +
     s.hero +
     "){opacity:0!important}";
   // A reused image node may fail on one shortcut and succeed on the next.

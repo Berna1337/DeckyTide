@@ -1,5 +1,53 @@
+const appAttrs = ["data-appid", "data-app-id", "data-ds-appid"];
+function assetId(src: string) {
+  return src.match(
+    /(?:\/(?:apps?|librarycache|grid|rungameid|assets)\/|[?&]appid=)(\d+)(?=[_./?#&]|$)/i,
+  )?.[1];
+}
+function elementId(node: Element) {
+  return (
+    appAttrs
+      .map((k) => node.getAttribute(k))
+      .find((v) => v && /^\d+$/.test(v)) ||
+    assetId(node.getAttribute("href") || "")
+  );
+}
+function focusedId(target: Element, row: Element) {
+  // Search only inside one capsule. The carousel recycles its DOM slots.
+  const tile =
+    target.closest(
+      '[class*="appportrait_LibraryItemBox"],._8yMpZzQWXLQ-,[role="gridcell"],button,[tabindex]',
+    ) || target;
+  for (let n: Element | null = target; n && n !== row; n = n.parentElement) {
+    const id = elementId(n);
+    if (id) return id;
+  }
+  if (tile !== row && row.contains(tile)) {
+    for (const node of tile.querySelectorAll(
+      "img,a,[data-appid],[data-app-id],[data-ds-appid]",
+    )) {
+      const id = elementId(node) || assetId(node.getAttribute("src") || "");
+      if (id) return id;
+    }
+  }
+  // Steam sometimes exposes the app only on the React component.
+  const key = Object.keys(target).find((k) => k.startsWith("__reactFiber$"));
+  let fiber = key && Reflect.get(target, key);
+  for (
+    let i = 0;
+    fiber && i < 10 && fiber.stateNode !== row;
+    i++, fiber = fiber.return
+  ) {
+    const p = fiber.memoizedProps;
+    const id =
+      p?.appid ?? p?.appId ?? p?.nAppID ?? p?.overview?.appid ?? p?.app?.appid;
+    if (id && /^\d+$/.test(String(id))) return String(id);
+  }
+  return undefined;
+}
+
 // Reuse Steam's loaded hero above the tabs, independently of the size and masks
-// of its original banner. Observe the banner only, with no polling on scroll.
+// of its original banner. Observe the banner and game selection, with no polling on scroll.
 export function bindArtwork(
   root: HTMLElement,
   dock: HTMLElement,
@@ -16,46 +64,81 @@ export function bindArtwork(
     const scale = root.offsetHeight
       ? bounds.height / root.offsetHeight || 1
       : 1;
-    // Ignore the focus scale transform. The icon's layout height is fixed,
-    // so the artwork never jumps as the player moves between shortcuts.
-    const icon = dock.querySelector<HTMLElement>(".tide-icon");
-    const item = icon?.closest<HTMLElement>(".tide-item");
+    // Span the whole section, including the gap after the shortcut labels.
     const edge =
-      item && icon?.offsetHeight
-        ? item.getBoundingClientRect().top + icon.offsetHeight * scale
-        : (tabs?.getBoundingClientRect().top ??
-          dock.getBoundingClientRect().bottom);
+      tabs?.getBoundingClientRect().top ?? dock.getBoundingClientRect().bottom;
     const height = Math.round(root.scrollTop + (edge - bounds.top) / scale);
     if (height > 0) root.style.setProperty("--dtide-art-height", height + "px");
   }
+  let selected: string | undefined;
+  function select(target: Element | null) {
+    if (!row || !target || target === row || !row.contains(target)) return;
+    selected = focusedId(target, row);
+    sync();
+  }
+  function focus(e: Event) {
+    select(e.target as Element);
+  }
+  const selection = new MutationObserver((records) => {
+    const active = root.ownerDocument.activeElement;
+    if (active && row?.contains(active) && active !== row) select(active);
+    else
+      for (const record of records) {
+        const node = record.target as Element;
+        if (node.matches(".gpfocus")) select(node);
+      }
+  });
   function sync() {
     let next = "";
+    let best = 0;
+    function consider(node: Element, src: string, bg: string) {
+      if (
+        node.closest(preload) ||
+        node.closest("[hidden],[data-deckytide-broken]")
+      )
+        return;
+      const id = assetId(src) || elementId(node);
+      if (selected && id && selected !== id) return;
+      let visible = true;
+      for (
+        let n = node as HTMLElement | null;
+        n && n !== current;
+        n = n.parentElement
+      ) {
+        if (
+          n.style.opacity === "0" ||
+          n.style.display === "none" ||
+          n.style.visibility === "hidden"
+        )
+          visible = false;
+      }
+      const match = !!selected && id === selected;
+      if (!visible && !match) return;
+      const score =
+        (match ? 4 : 0) + (visible ? 2 : 0) + (node.tagName === "IMG" ? 1 : 0);
+      if (score > best) {
+        next = bg;
+        best = score;
+      }
+    }
     if (current) {
       const images = current.querySelectorAll<HTMLImageElement>("img");
       for (const img of images) {
-        if (
-          !img.complete ||
-          !img.naturalWidth ||
-          img.closest(preload) ||
-          img.closest("[hidden],[data-deckytide-broken]")
-        )
-          continue;
+        if (!img.complete || !img.naturalWidth) continue;
         if (!img.getAttribute("src") && !img.getAttribute("srcset")) continue;
         const src = img.currentSrc || img.src;
-        if (src) next = "url(" + JSON.stringify(src) + ")";
+        if (src) consider(img, src, "url(" + JSON.stringify(src) + ")");
       }
-      if (!next) {
-        // Some client versions put the image on an inline background instead.
-        for (const node of [
-          current,
-          ...current.querySelectorAll('[style*="background"]'),
-        ]) {
-          if (node.closest(preload)) continue;
-          const bg = (node as HTMLElement).style?.backgroundImage;
-          if (bg?.startsWith("url(")) next = bg;
-        }
+      for (const node of [
+        current,
+        ...current.querySelectorAll('[style*="background"]'),
+      ]) {
+        const bg = (node as HTMLElement).style?.backgroundImage;
+        if (bg?.startsWith("url(")) consider(node, bg, bg);
       }
     }
+    // Hide an outgoing native banner while the selected game loads.
+    root.toggleAttribute("data-deckytide-waiting", !!selected && !next);
     if (next === url) return;
     url = next;
     root.toggleAttribute("data-deckytide-art", !!url);
@@ -106,9 +189,26 @@ export function bindArtwork(
   root.addEventListener("error", imageEvent, true);
   view?.addEventListener("resize", measure);
   replace.observe(root, { childList: true, subtree: true });
+  if (row) {
+    row.addEventListener("focusin", focus);
+    row.addEventListener("vgp_onfocus", focus);
+    selection.observe(row, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", ...appAttrs, "src"],
+    });
+    const active = root.ownerDocument.activeElement;
+    select(
+      active && row.contains(active) ? active : row.querySelector(".gpfocus"),
+    );
+  }
   connect();
   measure();
   return () => {
+    selection.disconnect();
+    row?.removeEventListener("focusin", focus);
+    row?.removeEventListener("vgp_onfocus", focus);
+    root.removeAttribute("data-deckytide-waiting");
     size?.disconnect();
     changes.disconnect();
     replace.disconnect();

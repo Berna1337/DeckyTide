@@ -207,7 +207,9 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
   width: 100%;
   margin: 1.6vh 0 4vh;
   color: var(--dtide-text);
-  text-shadow: 0 1px 5px #000d;
+  text-shadow:
+    0 1px 3px #000,
+    0 1px 7px #000b;
 }
 #deckytide-dock .tide-row {
   display: flex;
@@ -225,7 +227,9 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
   font-weight: 600;
   line-height: 1.28;
   gap: 1vh;
-  text-shadow: 0 1px 5px #000d;
+  text-shadow:
+    0 1px 3px #000,
+    0 1px 7px #000b;
   color: var(--dtide-text);
   background: none;
   outline: none;
@@ -274,9 +278,16 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
   background:
     linear-gradient(
       180deg,
-      rgba(0, 0, 0, 0.22),
-      rgba(0, 0, 0, 0.24) 72%,
-      rgba(0, 0, 0, 0.38) 89%,
+      rgba(0, 0, 0, 0.15) 0%,
+      rgba(0, 0, 0, 0.16) 48%,
+      rgba(0, 0, 0, 0.19) 60%,
+      rgba(0, 0, 0, 0.24) 68%,
+      rgba(0, 0, 0, 0.33) 75%,
+      rgba(0, 0, 0, 0.45) 80%,
+      rgba(0, 0, 0, 0.6) 85%,
+      rgba(0, 0, 0, 0.77) 90%,
+      rgba(0, 0, 0, 0.92) 95%,
+      rgba(0, 0, 0, 0.98) 98%,
       #000 100%
     ),
     var(--dtide-art) center center / cover no-repeat;

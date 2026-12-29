@@ -153,6 +153,37 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     '<button role="tab">Whats New</button><button>News article</button>';
   const game = row.firstChild,
     tab = tabs.firstChild;
+  const banner = document.querySelector(
+    '[class*="RecentGamesBackgroundContainer"]',
+  );
+  const art = () =>
+    row.closest("[data-deckytide-home]").style.getPropertyValue("--dtide-art");
+  function loaded(id) {
+    const img = document.createElement("img");
+    img.src = "https://example.test/steam/apps/" + id + "/library_hero.jpg";
+    Object.defineProperties(img, {
+      complete: { value: true },
+      naturalWidth: { value: 1920 },
+    });
+    banner.append(img);
+    img.dispatchEvent(new window.Event("load"));
+    return img;
+  }
+  game.dataset.appid = "123";
+  const other = document.createElement("button");
+  other.innerHTML =
+    '<img src="https://steamloopback.host/librarycache/456_library.jpg">';
+  row.append(other);
+  game.focus();
+  const first = loaded(123);
+  other.focus();
+  assert.equal(art(), "");
+  assert.equal(window.getComputedStyle(banner).opacity, "0");
+  loaded(456);
+  first.dispatchEvent(new window.Event("load"));
+  assert.match(art(), /apps\/456\//);
+  game.focus();
+  assert.match(art(), /apps\/123\//);
   const move = (target, button) => {
     target.focus();
     const event = new window.CustomEvent("vgp_ondirection", {
@@ -166,6 +197,7 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.equal(move(game, 11), false);
   assert.equal(move(game, 10), true);
   assert.equal(document.activeElement.textContent, "Library");
+  assert.match(art(), /apps\/123\//);
   assert.equal(move(settings, 11), false);
   assert.equal(move(settings, 10), true);
   assert.equal(document.activeElement, tab);
@@ -185,6 +217,54 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     assert.equal(row.scrollLeft, 276);
     assert.equal(document.activeElement, settings);
   }
+  // Simulate frames with a predictable clock, including mid-scroll reversals.
+  const frames = new Map();
+  let id = 0;
+  let now = 0;
+  const clock = window.performance.now;
+  window.performance.now = () => now;
+  window.requestAnimationFrame = (fn) => {
+    frames.set(++id, fn);
+    return id;
+  };
+  window.cancelAnimationFrame = (key) => frames.delete(key);
+  function step(ms) {
+    now += ms;
+    const queue = [...frames.values()];
+    frames.clear();
+    queue.forEach((fn) => fn(now));
+  }
+  assert.equal(move(settings, 10), true);
+  assert.equal(screen.scrollTop, 0);
+  step(85);
+  const mid = screen.scrollTop;
+  assert.ok(mid > 0 && mid < 420);
+  assert.equal(move(tab, 9), true);
+  assert.equal(screen.scrollTop, mid);
+  step(50);
+  assert.ok(screen.scrollTop > 0 && screen.scrollTop < mid);
+  step(400);
+  assert.equal(screen.scrollTop, 0);
+  move(settings, 10);
+  step(400);
+  assert.equal(screen.scrollTop, 420);
+  await click("Reduce motion");
+  move(tab, 9);
+  assert.equal(screen.scrollTop, 0);
+  step(20);
+  await click("Reduce motion");
+  move(settings, 10);
+  step(65);
+  screen.dispatchEvent(new window.Event("wheel"));
+  const stopped = screen.scrollTop;
+  step(400);
+  assert.equal(screen.scrollTop, stopped);
+  assert.equal(frames.size, 0);
+  assert.equal(row.scrollLeft, 276);
+  window.performance.now = clock;
+  delete window.requestAnimationFrame;
+  delete window.cancelAnimationFrame;
+  screen.scrollTop = 0;
   assert.equal(move(tabs.lastChild, 9), false);
   // Exercise the Steam navigation-node path independently of ordinary DOM focus.
   let take;

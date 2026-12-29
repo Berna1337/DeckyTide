@@ -1,6 +1,6 @@
 # DeckyTide
 
-A standalone Decky plugin that adds circular shortcuts to Steam Deck Home. Steam supplies the selected game or app’s background artwork, which fills the games area and fades to black at the bottom of the circular buttons, leaving their labels on solid black. Missing artwork leaves a black background.
+A standalone Decky plugin that adds circular shortcuts to Steam Deck Home. Steam supplies the selected game or app’s background artwork, which extends behind the shortcuts and fades gradually to black at the Home tabs. Missing artwork leaves a black background.
 
 **Hardware test build** · [Download the newest prerelease](https://github.com/Berna1337/DeckyTide/releases). Steam client updates can change Home markup or controller focus. Please include your Steam client channel and interface scale with any issue.
 
@@ -20,8 +20,8 @@ On the Steam Home screen, open **… → Decky → DeckyTide → Refresh Home**.
 ## Try it
 
 - Press Down from recent games or Up from the Home tabs to enter the shortcut row. Steam handles Left, Right and A. DeckyTide remembers the last shortcut you focused while Home remains mounted. Power requests Steam's menu. It never issues a shutdown command.
-- Down from games keeps the same view until you press Down again for the Home tabs. Up from What’s New restores the games view with the shortcuts focused. Press Down to return directly to the same tab.
-- Snow controls changes the shortcut discs, header and footer. The artwork and black fallback stay the same. Reduce motion removes scale transitions.
+- Down from games keeps the same view until you press Down again for the Home tabs. Up from What’s New restores the games view with the shortcuts focused. Press Down to scroll back to the same tab. Reversing direction during a transition starts from the current position.
+- Snow controls changes the shortcut discs, header and footer. The artwork and black fallback stay the same. Reduce motion disables smooth scrolling and scale transitions.
 - Select a shortcut under Edit shortcut to hide it or move it. Preferences are stored locally in Steam's browser storage.
 - Check that you can scroll through recent games, reach the native tabs and open a game page. A wide first cover is normal. If game names clip, disable Title above covers.
 
