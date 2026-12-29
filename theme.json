@@ -1,0 +1,134 @@
+{
+  "name": "steam-deck-css-theme",
+  "author": "Berna1337",
+  "manifest_version": 9,
+  "target": "System-Wide",
+  "version": "v0.1.0",
+  "description": "Home screen waves, rounded covers and mint focus. OLED or Snow. Test build for Steam Deck.",
+  "inject": {
+    "home.css": [
+      "SP"
+    ]
+  },
+  "patches": {
+    "Palette": {
+      "type": "dropdown",
+      "default": "OLED",
+      "values": {
+        "OLED": {},
+        "Snow": {
+          "options/palette-snow.css": [
+            "SP"
+          ]
+        }
+      }
+    },
+    "Wave speed": {
+      "type": "dropdown",
+      "default": "Normal",
+      "values": {
+        "Normal": {},
+        "Slow": {
+          "options/wave-speed-slow.css": [
+            "SP"
+          ]
+        },
+        "Fast": {
+          "options/wave-speed-fast.css": [
+            "SP"
+          ]
+        },
+        "Still": {
+          "options/wave-speed-still.css": [
+            "SP"
+          ]
+        },
+        "Off": {
+          "options/wave-speed-off.css": [
+            "SP"
+          ]
+        }
+      }
+    },
+    "Wave intensity": {
+      "type": "dropdown",
+      "default": "Normal",
+      "values": {
+        "Normal": {},
+        "Subtle": {
+          "options/wave-intensity-subtle.css": [
+            "SP"
+          ]
+        },
+        "Bold": {
+          "options/wave-intensity-bold.css": [
+            "SP"
+          ]
+        }
+      }
+    },
+    "Accent": {
+      "type": "dropdown",
+      "default": "Mint",
+      "values": {
+        "Mint": {},
+        "Sky": {
+          "options/accent-sky.css": [
+            "SP"
+          ]
+        },
+        "Sakura": {
+          "options/accent-sakura.css": [
+            "SP"
+          ]
+        },
+        "Lavender": {
+          "options/accent-lavender.css": [
+            "SP"
+          ]
+        }
+      }
+    },
+    "Cover spacing": {
+      "type": "dropdown",
+      "default": "Relaxed",
+      "values": {
+        "Relaxed": {},
+        "Compact": {
+          "options/cover-spacing-compact.css": [
+            "SP"
+          ]
+        },
+        "Airy": {
+          "options/cover-spacing-airy.css": [
+            "SP"
+          ]
+        }
+      }
+    },
+    "Title": {
+      "type": "dropdown",
+      "default": "Above",
+      "values": {
+        "Above": {
+          "options/title-above.css": [
+            "SP"
+          ]
+        },
+        "Native": {}
+      }
+    },
+    "Motion": {
+      "type": "dropdown",
+      "default": "Full",
+      "values": {
+        "Full": {},
+        "Reduced": {
+          "options/motion-reduced.css": [
+            "SP"
+          ]
+        }
+      }
+    }
+  }
+}
