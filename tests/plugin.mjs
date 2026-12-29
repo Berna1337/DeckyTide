@@ -129,6 +129,24 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.equal(dock().querySelector(".tide-item").textContent, "Store");
   await click("Show Library");
   assert.equal(dock().querySelectorAll("svg").length, 5);
+  for (let i = 0; i < 3; i++) {
+    const old = dock();
+    await click("Refresh Home");
+    assert.notEqual(dock(), old);
+    assert.equal(old.isConnected, false);
+    assert.equal(document.querySelectorAll("#deckytide-dock").length, 1);
+    assert.equal(document.querySelectorAll("#deckytide-theme").length, 1);
+    assert.match(
+      document.querySelector("#deckytide-options").textContent,
+      /#f5fbfd/,
+    );
+    assert.equal(dock().querySelectorAll("svg").length, 5);
+  }
+  document.querySelector("#deckytide-theme").remove();
+  await act(async () => {
+    await wait(250);
+  });
+  assert.ok(document.querySelector("#deckytide-theme"));
   await click("Enable on Home");
   assert.equal(dock(), null);
   assert.equal(document.querySelector("style"), null);
@@ -139,8 +157,56 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     await wait(220);
   });
   assert.equal(document.querySelector("style"), null);
+  // Home is a different window. Its tabs have not loaded yet.
+  const second = new JSDOM(
+    '<div class="gamepadhome_ScrollArea_X"><div class="RecentGamesInnerContainer_X"></div></div>',
+  );
+  const doc = second.window.document;
+  const mainWindow = {
+    BrowserWindow: second.window,
+    m_history: { location: { pathname: "/library/home" } },
+  };
+  window.SteamUIStore = {
+    WindowStore: { GamepadUIMainWindowInstance: mainWindow },
+  };
+  await click("Refresh Home");
+  assert.ok(doc.querySelector("#deckytide-theme"));
+  assert.equal(doc.querySelectorAll(".tide-item").length, 5);
+  assert.equal(dock(), null);
+  // No matching class names. The Home route and accessible roles are sufficient.
+  doc.body.innerHTML =
+    '<section><div><div role="grid"></div></div><div><div role="tablist"></div></div></section>';
+  await act(async () => {
+    await wait(250);
+  });
+  assert.equal(doc.querySelector("section").dataset.deckytideHome, "");
+  assert.equal(doc.querySelectorAll(".tide-item").length, 5);
+  mainWindow.m_history.location.pathname = "/library";
+  await click("Refresh Home");
+  assert.equal(doc.querySelector("style"), null);
+  assert.equal(doc.querySelector("#deckytide-dock"), null);
+  mainWindow.m_history.location.pathname = "/library/home";
+  doc.body.innerHTML =
+    '<div class="xyz"><div class="abc"></div><div class="def"></div></div>';
+  globalThis.DFL.findClassModule = (filter) =>
+    [
+      { ScrollArea: "xyz", TabbedContent: "def" },
+      { RecentGamesInnerContainer: "abc" },
+    ].find(filter);
+  await click("Refresh Home");
+  assert.equal(doc.querySelectorAll(".tide-item").length, 5);
+  mainWindow.m_history.location.pathname = undefined;
+  doc.body.innerHTML =
+    '<section><div aria-label="Jogos recentes"></div><div role="tablist">Novidades Amigos Recomendados</div></section>';
+  await click("Refresh Home");
+  assert.equal(doc.querySelectorAll(".tide-item").length, 5);
+  // The stylesheet is independent of the portal component.
   await act(() => root.unmount());
+  assert.ok(doc.querySelector("#deckytide-theme"));
   plugin.onDismount();
   assert.equal(Surface, null);
+  assert.equal(doc.querySelector("#deckytide-theme"), null);
+  assert.equal(doc.querySelector("#deckytide-dock"), null);
+  second.window.close();
   window.close();
 });

@@ -262,7 +262,7 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
     --dtide-lift: 1 !important;
   }
 }
-[data-deckytide-recent][data-above]
+[data-deckytide-recent][data-deckytide-above]
   :is([class*="CarouselGameLabelWrapper"], .bxuznikjijI-) {
   top: var(--dtide-title-top, auto) !important;
   bottom: calc(100% + 0.5rem) !important;

@@ -63,7 +63,7 @@ try {
   /* Invalid storage uses defaults. */
 }
 const listeners = new Set<() => void>();
-function subscribe(fn: () => void) {
+export function subscribe(fn: () => void) {
   listeners.add(fn);
   return () => {
     listeners.delete(fn);
@@ -97,3 +97,4 @@ export function variables(p: Prefs) {
     ${p.reduced ? "--dtide-transition:0s;--dtide-pulse:none;--dtide-lift:1;" : ""}
   }`;
 }
+export const getPrefs = () => current;

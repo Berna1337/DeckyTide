@@ -1,4 +1,4 @@
-import { Component, ReactNode, useLayoutEffect, useState } from "react";
+import { Component, ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { definePlugin, routerHook, toaster } from "@decky/api";
 import {
@@ -19,7 +19,7 @@ import {
   FaPowerOff,
   FaWater,
 } from "react-icons/fa";
-import { attach } from "./home";
+import { start, useHost, useStatus, refresh, dockError } from "./home";
 import {
   accents,
   defaults,
@@ -30,9 +30,7 @@ import {
   speeds,
   strengths,
   usePrefs,
-  variables,
 } from "./preferences";
-import css from "./home.css";
 
 const icons = {
   Library: FaLayerGroup,
@@ -126,32 +124,16 @@ function Dock() {
   );
 }
 function Home() {
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  const p = usePrefs();
-  useLayoutEffect(() => {
-    if (!p.enabled) {
-      setHost(null);
-      return;
-    }
-    return attach(setHost);
-  }, [p.enabled]);
-  useLayoutEffect(() => {
-    const row = host
-      ?.closest("[data-deckytide-home]")
-      ?.querySelector("[data-deckytide-recent]");
-    row?.toggleAttribute("data-above", p.above);
-    return () => {
-      row?.removeAttribute("data-above");
-    };
-  }, [host, p.above]);
-  if (!host || !p.enabled) return null;
-  return (
-    <>
-      <style>{css}</style>
-      <style>{variables(p)}</style>
-      {createPortal(<Dock />, host)}
-    </>
-  );
+  const host = useHost();
+  return host ? (
+    <Guard key={host.dataset.generation}>
+      <Shortcuts host={host} />
+    </Guard>
+  ) : null;
+}
+
+function Shortcuts({ host }: { host: HTMLElement }) {
+  return createPortal(<Dock />, host);
 }
 class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -159,6 +141,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
     return { failed: true };
   }
   componentDidCatch(error: Error) {
+    dockError();
     console.error("[DeckyTide]", error);
   }
   render() {
@@ -166,6 +149,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 function Settings() {
+  const status = useStatus();
   const p = usePrefs();
   const [item, select] = useState<Label>("Library");
   const toggle = (
@@ -205,6 +189,16 @@ function Settings() {
     <>
       <PanelSection title="DeckyTide">
         {toggle("Enable on Home", "enabled")}
+        <PanelSectionRow>
+          <ButtonItem disabled={!p.enabled} onClick={refresh}>
+            Refresh Home
+          </ButtonItem>
+        </PanelSectionRow>
+        <div
+          style={{ fontSize: "13px", padding: "4px 16px 10px", opacity: 0.86 }}
+        >
+          Alpha 2 · {status}
+        </div>
         {toggle("Snow light mode", "snow")}
         {choice("Accent", "accent", accents)}
         {choice("Wave speed", "speed", speeds)}
@@ -268,17 +262,15 @@ function Settings() {
 }
 
 export default definePlugin(() => {
-  routerHook.addGlobalComponent("DeckyTideHome", () => (
-    <Guard>
-      <Home />
-    </Guard>
-  ));
+  const stop = start();
+  routerHook.addGlobalComponent("DeckyTideHome", Home);
   return {
     name: "DeckyTide",
     icon: <FaWater />,
     titleView: <strong>DeckyTide</strong>,
     content: <Settings />,
     onDismount() {
+      stop();
       routerHook.removeGlobalComponent("DeckyTideHome");
     },
   };

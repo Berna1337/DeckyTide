@@ -11,6 +11,12 @@ A standalone Decky plugin that adds a wave background and a row of shortcuts to 
 3. In Gaming Mode open **… → Decky → Settings**. Enable developer mode in Decky's General settings if necessary. In Developer choose **Install Plugin from ZIP** and select the file.
 4. Return to Home. Open **… → Decky → DeckyTide** to adjust the theme. Repeat the ZIP install with a newer version to update.
 
+## Refresh Home
+
+On the Steam Home screen, open **… → Decky → DeckyTide → Refresh Home**. This rescans the gamepad window, reloads the styles and rebuilds the shortcut row while keeping your settings. The number in the status line tracks manual refreshes.
+
+**Home active** or **Layout active** means the plugin located the screen. If you see **Home not found** or **Waiting for Home** while on Home, include the status line and a screenshot in your report. Turn on Snow light mode for a clear visual check.
+
 ## Try it
 
 - Move down from recent games to Library, Store, Friends, Downloads, Settings and Power. Power requests Steam's menu. It never issues a shutdown command.
@@ -18,7 +24,7 @@ A standalone Decky plugin that adds a wave background and a row of shortcuts to 
 - Select a shortcut under Edit shortcut to hide it or move it. Preferences are stored locally in Steam's browser storage.
 - Check that you can scroll through recent games, reach the native tabs and open a game page. A wide first cover is normal. If game names clip, disable Title above covers.
 
-Disable **Enable on Home** for the stock layout, or uninstall through Decky. If the expected Home elements are missing the plugin leaves that screen alone. All graphics are bundled. No CSS Loader, Python service, root flag or external asset downloads are required.
+Disable **Enable on Home** for the stock layout, or uninstall through Decky. The plugin checks Steam’s Home classes, navigation route and layout before applying the theme. All graphics are bundled. No CSS Loader, Python service, root flag or external asset downloads are required.
 
 ## Development
 
