@@ -39,6 +39,7 @@ type Area = {
 };
 export function bindHome({ root, row, tabs, dock }: Area) {
   const view = root.ownerDocument.defaultView;
+  const reducedMotion = view?.matchMedia?.("(prefers-reduced-motion: reduce)");
   const up = GamepadButton?.DIR_UP ?? 9,
     down = GamepadButton?.DIR_DOWN ?? 10;
   let last: HTMLElement | undefined;
@@ -71,6 +72,12 @@ export function bindHome({ root, row, tabs, dock }: Area) {
     movingToTabs = false;
   }
 
+  // Don't restart a CSS smooth scroll on every frame or when reducing motion.
+  function setTop(box: HTMLElement, top: number) {
+    if (box.scrollTo) box.scrollTo({ top, behavior: "instant" });
+    else box.scrollTop = top;
+  }
+
   // Capture the offset before BTakeFocus. Steam may scroll synchronously
   // as part of focusing the target, before our first animation frame.
   function align(
@@ -82,20 +89,18 @@ export function bindHome({ root, row, tabs, dock }: Area) {
   ) {
     cancel();
     const distance = top - start;
-    const reduced =
-      getPrefs().reduced ||
-      view?.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (
       !view?.requestAnimationFrame ||
       !animate ||
-      reduced ||
+      getPrefs().reduced ||
+      reducedMotion?.matches ||
       Math.abs(distance) < 2
     ) {
-      box.scrollTop = top;
+      setTop(box, top);
       if (view?.requestAnimationFrame) {
         frame = view.requestAnimationFrame(() => {
           frame = 0;
-          if (box.isConnected && box.scrollTop !== top) box.scrollTop = top;
+          if (box.isConnected && box.scrollTop !== top) setTop(box, top);
         });
       }
       return;
@@ -103,7 +108,7 @@ export function bindHome({ root, row, tabs, dock }: Area) {
     movingToTabs = toTabs;
     const duration = Math.min(270, 135 + Math.abs(distance) * 0.24);
     const began = view.performance.now();
-    box.scrollTop = start;
+    setTop(box, start);
     function tick(now: number) {
       frame = 0;
       if (!box.isConnected || !dock.isConnected || !view) {
@@ -112,10 +117,14 @@ export function bindHome({ root, row, tabs, dock }: Area) {
       }
       const t = Math.max(0, Math.min(1, (now - began) / duration));
       // Fast response with a gentle start and a longer deceleration.
-      const eased = 1 - (1 - t) ** 3 * (1 + 2 * t);
-      box.scrollTop = start + distance * eased;
-      if (t < 1) frame = view.requestAnimationFrame(tick);
-      else movingToTabs = false;
+      const remaining = distance * (1 - t) ** 3 * (1 + 2 * t);
+      if (Math.abs(remaining) < 0.5) {
+        setTop(box, top);
+        movingToTabs = false;
+        return;
+      }
+      if (t > 0) setTop(box, top - remaining);
+      frame = view.requestAnimationFrame(tick);
     }
     frame = view.requestAnimationFrame(tick);
   }
@@ -149,10 +158,10 @@ export function bindHome({ root, row, tabs, dock }: Area) {
     const dir = detail?.button;
     const source = e.target as HTMLElement | null;
     if (
-      !source?.closest ||
-      !root.contains(source) ||
       (dir !== up && dir !== down) ||
-      e.defaultPrevented
+      e.defaultPrevented ||
+      !source?.closest ||
+      !root.contains(source)
     )
       return;
     if (source.closest('[role="dialog"],[aria-modal="true"],[inert]')) return;
@@ -164,16 +173,17 @@ export function bindHome({ root, row, tabs, dock }: Area) {
       const next = destination();
       if (!next) return;
       const box = scroller();
-      const bounds = box.getBoundingClientRect();
-      const zoom = box.offsetHeight ? bounds.height / box.offsetHeight || 1 : 1;
-      const sectionTop =
-        box.scrollTop +
-        ((tabs ?? next).getBoundingClientRect().top - bounds.top) / zoom;
-      const top =
-        tabsTop !== undefined && tabsTop > gamesTop
-          ? tabsTop
-          : Math.max(0, sectionTop);
       const start = box.scrollTop;
+      // Reuse Steam's actual resting position, including on rapid reversals.
+      // Only the first crossing needs to measure the tab strip.
+      let top = tabsTop;
+      if (top === undefined || top <= gamesTop) {
+        const bounds = box.getBoundingClientRect();
+        const height = box.offsetHeight;
+        const zoom = height ? bounds.height / height || 1 : 1;
+        const offset = (tabs ?? next).getBoundingClientRect().top - bounds.top;
+        top = Math.max(0, start + offset / zoom);
+      }
       if (!enter(next, dir)) return;
       tabsTop = top;
       consume(e, detail.event);
@@ -184,11 +194,12 @@ export function bindHome({ root, row, tabs, dock }: Area) {
       dir === down &&
       (row?.contains(source) ||
         (!row && source.closest('[role="grid"],[class*="BasicGameCarousel"]')));
-    const tab = source.closest(
-      '[role="tab"],[role="tablist"],.ClGEWqq4TSI-,[class*="gamepadtabbedpage_Tab_"],.JeCIcIztz4Q-',
-    );
-    const fromTabs =
-      dir === up && tab && (!tabs || tabs.contains(tab) || tab.contains(tabs));
+    const tab =
+      dir === up &&
+      source.closest(
+        '[role="tab"],[role="tablist"],.ClGEWqq4TSI-,[class*="gamepadtabbedpage_Tab_"],.JeCIcIztz4Q-',
+      );
+    const fromTabs = tab && (!tabs || tabs.contains(tab) || tab.contains(tabs));
     if (!fromRow && !fromTabs) {
       cancel();
       return;

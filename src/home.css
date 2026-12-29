@@ -2,6 +2,7 @@
    Use native row widths and leave focus management to Steam. */
 [data-deckytide-home] {
   isolation: isolate;
+  position: relative;
   background: #000 !important;
   --dtide-color: var(--dtide-accent, #00dec7);
   --dtide-text: #f6fcff;
@@ -92,12 +93,7 @@
   outline-offset: 3px;
   box-shadow: 0 0 18px color-mix(in srgb, var(--dtide-color) 40%, transparent) !important;
 }
-[data-deckytide-home]:has(
-    :is(
-      :is(.appportrait_LibraryItemBox, [class*="appportrait_LibraryItemBox_"]),
-      ._8yMpZzQWXLQ-
-    ).gpfocus
-  )
+[data-deckytide-home][data-deckytide-cover-focus]
   > div
   > :is(
     :is(.focusring_FocusRing, [class*="focusring_FocusRing_"]),
@@ -144,7 +140,7 @@
   font-weight: 600;
   text-shadow: 0 1px 5px #000d !important;
   border-radius: 9px !important;
-  transition: box-shadow var(--dtide-transition, 180ms) ease;
+  transition: none !important;
 }
 [data-deckytide-tabs]
   :is(
@@ -165,12 +161,12 @@
   color: #071321 !important;
 }
 /* Keep the actual glyphs and prompts. Only recolour while Home has focus. */
-body:has([data-deckytide-home] .gpfocus) :is(#header, #Footer) {
+body[data-deckytide-focused] :is(#header, #Footer) {
   background: var(--dtide-bg, #000) !important;
   color: var(--dtide-fg, #f6fcff) !important;
   box-shadow: none !important;
 }
-body:has([data-deckytide-home] .gpfocus)
+body[data-deckytide-focused]
   :is(#header, #Footer)
   :is(
     :is(.header_HeaderItem, [class*="header_HeaderItem_"]),
@@ -183,7 +179,7 @@ body:has([data-deckytide-home] .gpfocus)
   ) {
   color: var(--dtide-fg, #f6fcff) !important;
 }
-body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
+body[data-deckytide-focused] #Footer [role="img"] {
   filter: var(--dtide-glyph, none);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -264,31 +260,74 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
   display: none;
 }
 
-/* Paint outside the native banner's clipping ancestors. */
-[data-deckytide-home][data-deckytide-art] {
-  position: relative;
+/* Keep Steam in charge of loading. Suppress the masked, filtered copy. */
+[data-deckytide-banner] {
+  pointer-events: none !important;
+  visibility: hidden !important;
+  background: transparent !important;
 }
-[data-deckytide-home][data-deckytide-art]::before {
-  content: "";
+[data-deckytide-banner="hidden"] {
+  opacity: 0 !important;
+}
+[data-deckytide-banner]
+  :is(img, [class*="libraryassetimage_Container"], .pkvzFzigwfA-) {
+  filter: none !important;
+  animation: none !important;
+  transition: none !important;
+}
+[data-deckytide-home] > [data-deckytide-banner="native"] {
+  inset: 0 0 auto !important;
+  width: 100% !important;
+  height: var(--dtide-art-height, 82vh) !important;
+  max-height: none !important;
+  z-index: -2 !important;
+  mask-image: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+/* Only visibility changes as the selected image changes. */
+[data-deckytide-banner="native"] > img {
+  visibility: hidden !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  mask-image: none !important;
+  transform: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+}
+[data-deckytide-banner="native"] > img[data-deckytide-current] {
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+#deckytide-art {
   position: absolute;
   pointer-events: none;
   z-index: -1;
   inset: 0 0 auto;
   height: var(--dtide-art-height, 82vh);
-  background:
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.15) 0%,
-      rgba(0, 0, 0, 0.16) 48%,
-      rgba(0, 0, 0, 0.19) 60%,
-      rgba(0, 0, 0, 0.24) 68%,
-      rgba(0, 0, 0, 0.33) 75%,
-      rgba(0, 0, 0, 0.45) 80%,
-      rgba(0, 0, 0, 0.6) 85%,
-      rgba(0, 0, 0, 0.77) 90%,
-      rgba(0, 0, 0, 0.92) 95%,
-      rgba(0, 0, 0, 0.98) 98%,
-      #000 100%
-    ),
-    var(--dtide-art) center center / cover no-repeat;
+  contain: strict;
+  background: center center / cover no-repeat;
+}
+#deckytide-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.15) 0%,
+    rgba(0, 0, 0, 0.16) 48%,
+    rgba(0, 0, 0, 0.19) 60%,
+    rgba(0, 0, 0, 0.24) 68%,
+    rgba(0, 0, 0, 0.33) 75%,
+    rgba(0, 0, 0, 0.45) 80%,
+    rgba(0, 0, 0, 0.6) 85%,
+    rgba(0, 0, 0, 0.77) 90%,
+    rgba(0, 0, 0, 0.92) 95%,
+    rgba(0, 0, 0, 0.98) 98%,
+    #000 100%
+  );
 }

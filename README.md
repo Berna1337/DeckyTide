@@ -27,6 +27,16 @@ On the Steam Home screen, open **… → Decky → DeckyTide → Refresh Home**.
 
 Disable **Enable on Home** for the stock layout, or uninstall through Decky. The plugin checks Steam’s Home classes, navigation route and layout before applying the theme. Icons are bundled. Steam manages its own artwork. No CSS Loader, Python service, root flag or external asset downloads are required.
 
+## Compare Home responsiveness
+
+Alpha 7 reuses Steam’s image directly on compatible banners. For layouts with a clipped banner, only the artwork layer updates. Rapid focus and image events share one update per frame. The same fade, cover spacing and shortcut styling apply in either layout.
+
+1. On Home, open **DeckyTide → Home frame timing → Measure Home**. Close the panel within three seconds.
+2. Scroll left and right through recent games for ten seconds. Open DeckyTide again to see the reading.
+3. Switch **Enable on Home** off and repeat with the same games, refresh rate and other plugins. Turn it back on afterwards.
+
+The two readings stay in memory until the plugin reloads. Median shows typical time between browser animation frames. The 95th percentile (p95) shows how long slower frames took. Lower is better. These readings measure Steam’s browser UI timing. Game FPS and controller latency are separate measurements. Sampling stops automatically and nothing is sent off the device.
+
 ## Development
 
 Use Node 24, npm, and Python 3 for packaging. Run `npm ci --ignore-scripts` followed by `npm run package`. Tests exercise the compiled plugin in a simulated Steam DOM. Actual controller behavior and Steam navigation still require a Deck. Changing the alpha version in package.json and the lockfile on main triggers the prerelease workflow.

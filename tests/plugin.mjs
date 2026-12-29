@@ -157,7 +157,7 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     '[class*="RecentGamesBackgroundContainer"]',
   );
   const art = () =>
-    row.closest("[data-deckytide-home]").style.getPropertyValue("--dtide-art");
+    document.querySelector("#deckytide-art").style.backgroundImage;
   function loaded(id) {
     const img = document.createElement("img");
     img.src = "https://example.test/steam/apps/" + id + "/library_hero.jpg";
@@ -169,12 +169,15 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     img.dispatchEvent(new window.Event("load"));
     return img;
   }
+  game.className = "appportrait_LibraryItemBox_x";
   game.dataset.appid = "123";
   const other = document.createElement("button");
   other.innerHTML =
     '<img src="https://steamloopback.host/librarycache/456_library.jpg">';
   row.append(other);
   game.focus();
+  assert.ok(document.body.hasAttribute("data-deckytide-focused"));
+  assert.ok(row.parentElement.hasAttribute("data-deckytide-cover-focus"));
   const first = loaded(123);
   other.focus();
   assert.equal(art(), "");
@@ -198,6 +201,11 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.equal(move(game, 10), true);
   assert.equal(document.activeElement.textContent, "Library");
   assert.match(art(), /apps\/123\//);
+  assert.equal(
+    row.parentElement.hasAttribute("data-deckytide-cover-focus"),
+    false,
+  );
+  assert.ok(document.body.hasAttribute("data-deckytide-focused"));
   assert.equal(move(settings, 11), false);
   assert.equal(move(settings, 10), true);
   assert.equal(document.activeElement, tab);
@@ -261,6 +269,39 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.equal(screen.scrollTop, stopped);
   assert.equal(frames.size, 0);
   assert.equal(row.scrollLeft, 276);
+  // Coalesce focus, native load and class changes in one presentation frame.
+  const scan = banner.querySelectorAll.bind(banner);
+  let queries = 0;
+  banner.querySelectorAll = (q) => {
+    queries++;
+    return scan(q);
+  };
+  other.focus();
+  game.focus();
+  other.focus();
+  other.dispatchEvent(new window.Event("vgp_onfocus", { bubbles: true }));
+  first.dispatchEvent(new window.Event("load"));
+  first.classList.add("gamepadhomerecentgames_OffScreen_x");
+  await Promise.resolve();
+  assert.equal(frames.size, 1);
+  step(17);
+  assert.match(art(), /apps\/456\//);
+  assert.equal(queries, 1);
+  assert.equal(screen.style.getPropertyValue("--dtide-art"), "");
+  game.classList.add("unrelated");
+  await Promise.resolve();
+  assert.equal(frames.size, 0);
+  banner.querySelectorAll = scan;
+  await click("Measure Home");
+  await act(() => {
+    step(3000);
+    for (let i = 0; i < 500; i++) step(20);
+  });
+  assert.match(document.body.textContent, /On · 20.0 ms median · 20.0 ms p95/);
+  assert.equal(frames.size, 0);
+  await click("Measure Home");
+  await click("Cancel test");
+  assert.equal(frames.size, 0);
   window.performance.now = clock;
   delete window.requestAnimationFrame;
   delete window.cancelAnimationFrame;
@@ -328,8 +369,51 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   await click("Enable on Home");
   assert.equal(dock(), null);
   assert.equal(document.querySelector("style"), null);
+  assert.equal(document.querySelector("#deckytide-art"), null);
+  assert.equal(document.querySelector("[data-deckytide-banner]"), null);
+  assert.equal(document.body.hasAttribute("data-deckytide-focused"), false);
+  assert.equal(document.querySelector("[data-deckytide-cover-focus]"), null);
+  // Compare readings while the theme is disabled. Neither test runs at idle.
+  window.requestAnimationFrame = (fn) => {
+    frames.set(++id, fn);
+    return id;
+  };
+  window.cancelAnimationFrame = (key) => frames.delete(key);
+  window.performance.now = () => now;
+  await click("Measure Home");
+  await act(() => {
+    step(3000);
+    for (let i = 0; i < 800; i++) step(i % 10 === 0 ? 30 : 10);
+    step(400);
+  });
+  assert.match(document.body.textContent, /Off · 10.0 ms median · 30.0 ms p95/);
+  assert.match(document.body.textContent, /On · 20.0 ms median · 20.0 ms p95/);
+  assert.equal(frames.size, 0);
+  window.performance.now = clock;
+  delete window.requestAnimationFrame;
+  delete window.cancelAnimationFrame;
+  banner.style.position = "absolute";
+  game.focus();
   await click("Enable on Home");
   assert.ok(dock());
+  assert.equal(banner.dataset.deckytideBanner, "native");
+  assert.ok(first.hasAttribute("data-deckytide-current"));
+  assert.equal(art(), "");
+  other.focus();
+  assert.equal(first.hasAttribute("data-deckytide-current"), false);
+  assert.match(
+    banner.querySelector("[data-deckytide-current]").src,
+    /apps\/456\//,
+  );
+  const clipped = document.createElement("div");
+  banner.replaceWith(clipped);
+  clipped.append(banner);
+  await Promise.resolve();
+  assert.match(art(), /apps\/456\//);
+  assert.equal(banner.dataset.deckytideBanner, "hidden");
+  banner.remove();
+  await Promise.resolve();
+  assert.equal(art(), "");
   main.innerHTML = "";
   await act(async () => {
     await wait(220);

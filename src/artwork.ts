@@ -46,8 +46,73 @@ function focusedId(target: Element, row: Element) {
   return undefined;
 }
 
-// Reuse Steam's loaded hero above the tabs, independently of the size and masks
-// of its original banner. Observe the banner and game selection, with no polling on scroll.
+// Pick a single Steam asset. An older image can finish loading after focus
+// has moved, and the banner can contain several outgoing or preloaded covers.
+function pick(
+  banner: HTMLElement,
+  selected: string | undefined,
+  preload: string,
+) {
+  let best = 0;
+  let result: { node: Element; image: boolean; background: string } | undefined;
+  function consider(node: Element, src: string, image: boolean) {
+    const id = assetId(src) || elementId(node);
+    if (selected && id && selected !== id) return;
+    if (
+      node.closest(preload) ||
+      node.closest("[hidden],[data-deckytide-broken]")
+    )
+      return;
+    const match = !!selected && id === selected;
+    let visible = !node.closest(
+      '[class*="gamepadhomerecentgames_OffScreen"],.NXfsmc--N-U-',
+    );
+    for (
+      let n = node as HTMLElement | null;
+      n && n !== banner;
+      n = n.parentElement
+    ) {
+      if (
+        n.style.opacity === "0" ||
+        n.style.display === "none" ||
+        n.style.visibility === "hidden"
+      )
+        visible = false;
+    }
+    if (!visible && !match) return;
+    const score = (match ? 4 : 0) + (visible ? 2 : 0) + (image ? 1 : 0);
+    if (score > best) {
+      best = score;
+      result = {
+        node,
+        image,
+        background: image ? "url(" + JSON.stringify(src) + ")" : src,
+      };
+    }
+  }
+  for (const node of banner.querySelectorAll<HTMLElement>(
+    'img,[style*="background"]',
+  )) {
+    if (node.tagName === "IMG") {
+      const img = node as HTMLImageElement;
+      if (
+        img.complete &&
+        img.naturalWidth &&
+        (img.hasAttribute("src") || img.hasAttribute("srcset"))
+      ) {
+        const src = img.currentSrc || img.src;
+        if (src) consider(node, src, true);
+        if (best === 7) return result;
+      }
+    }
+    const bg = node.style.backgroundImage;
+    if (bg?.startsWith("url(")) consider(node, bg, false);
+  }
+  const bg = banner.style.backgroundImage;
+  if (bg?.startsWith("url(")) consider(banner, bg, false);
+  return result;
+}
+
 export function bindArtwork(
   root: HTMLElement,
   dock: HTMLElement,
@@ -56,116 +121,105 @@ export function bindArtwork(
   hero: string,
   preload: string,
 ) {
-  const view = root.ownerDocument.defaultView;
-  let current: Element | null = null;
-  let url = "";
+  const doc = root.ownerDocument,
+    view = doc.defaultView;
+  const layer = doc.createElement("div");
+  layer.id = "deckytide-art";
+  layer.setAttribute("aria-hidden", "true");
+  root.append(layer);
+  let banner: HTMLElement | null = null;
+  let native: Element | undefined;
+  let parent: HTMLElement | null = null;
+  let canUseNative = false;
+  let background = "";
+  let selected: string | undefined;
+  let pending: Element | null = null;
+  let frame = 0,
+    height = 0;
   function measure() {
     const bounds = root.getBoundingClientRect();
-    const scale = root.offsetHeight
-      ? bounds.height / root.offsetHeight || 1
-      : 1;
-    // Span the whole section, including the gap after the shortcut labels.
+    const h = root.offsetHeight;
+    const scale = h ? bounds.height / h || 1 : 1;
     const edge =
       tabs?.getBoundingClientRect().top ?? dock.getBoundingClientRect().bottom;
-    const height = Math.round(root.scrollTop + (edge - bounds.top) / scale);
-    if (height > 0) root.style.setProperty("--dtide-art-height", height + "px");
+    const next = Math.round(root.scrollTop + (edge - bounds.top) / scale);
+    if (next > 0 && next !== height) {
+      height = next;
+      root.style.setProperty("--dtide-art-height", height + "px");
+    }
   }
-  let selected: string | undefined;
-  function select(target: Element | null) {
-    if (!row || !target || target === row || !row.contains(target)) return;
-    selected = focusedId(target, row);
-    sync();
+
+  function paint() {
+    frame = 0;
+    if (pending && row?.contains(pending)) selected = focusedId(pending, row);
+    pending = null;
+    const choice = banner && pick(banner, selected, preload);
+    // A direct, absolutely positioned image can fill Home without reparenting
+    // React nodes. Nested banners have Steam masks and clipping ancestors.
+    const direct =
+      canUseNative &&
+      choice &&
+      choice.node.parentElement === banner &&
+      choice.image
+        ? choice.node
+        : undefined;
+    if (native !== direct) {
+      native?.removeAttribute("data-deckytide-current");
+      native = direct;
+      native?.setAttribute("data-deckytide-current", "");
+    }
+    const mode = direct ? "native" : "hidden";
+    if (banner && banner.dataset.deckytideBanner !== mode) {
+      banner.dataset.deckytideBanner = mode;
+    }
+    // Changing an inherited custom property on Home invalidates every feed
+    // item. Only the decorative layer needs the cached URL in fallback mode.
+    const next = direct ? "" : choice?.background || "";
+    if (next !== background) {
+      background = next;
+      layer.style.backgroundImage = next;
+    }
+  }
+  function queue() {
+    if (frame) return;
+    if (view?.requestAnimationFrame) frame = view.requestAnimationFrame(paint);
+    else paint();
   }
   function focus(e: Event) {
-    select(e.target as Element);
+    if (e.target === row) return;
+    pending = e.target as Element;
+    queue();
   }
   const selection = new MutationObserver((records) => {
-    const active = root.ownerDocument.activeElement;
-    if (active && row?.contains(active) && active !== row) select(active);
-    else
-      for (const record of records) {
-        const node = record.target as Element;
-        if (node.matches(".gpfocus")) select(node);
-      }
-  });
-  function sync() {
-    let next = "";
-    let best = 0;
-    function consider(node: Element, src: string, bg: string) {
-      if (
-        node.closest(preload) ||
-        node.closest("[hidden],[data-deckytide-broken]")
-      )
-        return;
-      const id = assetId(src) || elementId(node);
-      if (selected && id && selected !== id) return;
-      let visible = true;
-      for (
-        let n = node as HTMLElement | null;
-        n && n !== current;
-        n = n.parentElement
+    const active = doc.activeElement;
+    for (const record of records) {
+      const node = record.target as Element;
+      if (record.attributeName === "class") {
+        if (!node.classList.contains("gpfocus")) continue;
+        pending =
+          active && row?.contains(active) && node.contains(active)
+            ? active
+            : node;
+      } else if (
+        active &&
+        active !== row &&
+        row?.contains(active) &&
+        (node.contains(active) || active.contains(node))
       ) {
-        if (
-          n.style.opacity === "0" ||
-          n.style.display === "none" ||
-          n.style.visibility === "hidden"
-        )
-          visible = false;
-      }
-      const match = !!selected && id === selected;
-      if (!visible && !match) return;
-      const score =
-        (match ? 4 : 0) + (visible ? 2 : 0) + (node.tagName === "IMG" ? 1 : 0);
-      if (score > best) {
-        next = bg;
-        best = score;
-      }
+        pending = active;
+      } else continue;
+      queue();
     }
-    if (current) {
-      const images = current.querySelectorAll<HTMLImageElement>("img");
-      for (const img of images) {
-        if (!img.complete || !img.naturalWidth) continue;
-        if (!img.getAttribute("src") && !img.getAttribute("srcset")) continue;
-        const src = img.currentSrc || img.src;
-        if (src) consider(img, src, "url(" + JSON.stringify(src) + ")");
-      }
-      for (const node of [
-        current,
-        ...current.querySelectorAll('[style*="background"]'),
-      ]) {
-        const bg = (node as HTMLElement).style?.backgroundImage;
-        if (bg?.startsWith("url(")) consider(node, bg, bg);
-      }
-    }
-    // Hide an outgoing native banner while the selected game loads.
-    root.toggleAttribute("data-deckytide-waiting", !!selected && !next);
-    if (next === url) return;
-    url = next;
-    root.toggleAttribute("data-deckytide-art", !!url);
-    if (url) root.style.setProperty("--dtide-art", url);
-    else root.style.removeProperty("--dtide-art");
-  }
-  const changes = new MutationObserver(sync);
-  function connect() {
-    const found = root.querySelector(hero);
-    if (found === current) return;
-    changes.disconnect();
-    current = found;
-    if (current)
-      changes.observe(current, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["src", "srcset", "hidden", "class", "style"],
-      });
-    sync();
-  }
+  });
+  const changes = new MutationObserver(queue);
   const replace = new MutationObserver((records) => {
-    if (current?.isConnected && root.contains(current)) return;
+    if (!root.contains(layer)) root.append(layer);
+    if (banner && banner.parentElement === parent && root.contains(banner))
+      return;
     if (
-      current ||
-      records.some((record) =>
-        Array.from(record.addedNodes).some(
+      banner ||
+      records.some((r) =>
+        Array.from(r.addedNodes).some(
           (n) =>
             n.nodeType === 1 &&
             ((n as Element).matches(hero) ||
@@ -175,12 +229,65 @@ export function bindArtwork(
     )
       connect();
   });
-  const imageEvent = (e: Event) => {
-    const target = e.target as Element;
-    if (target.tagName !== "IMG" || !target.closest(hero)) return;
-    connect();
-    sync();
-  };
+  function detach() {
+    changes.disconnect();
+    replace.disconnect();
+    native?.removeAttribute("data-deckytide-current");
+    native = undefined;
+    if (banner) {
+      delete banner.dataset.deckytideBanner;
+      for (const img of banner.querySelectorAll("[data-deckytide-broken]"))
+        img.removeAttribute("data-deckytide-broken");
+    }
+  }
+  function connect(found = root.querySelector<HTMLElement>(hero)) {
+    detach();
+    banner = found;
+    parent = banner?.parentElement ?? null;
+    canUseNative =
+      !!banner &&
+      banner.parentElement === root &&
+      view?.getComputedStyle(banner).position === "absolute";
+    if (banner) {
+      for (const img of banner.querySelectorAll("img")) {
+        if (img.complete && !img.naturalWidth)
+          img.setAttribute("data-deckytide-broken", "");
+      }
+      changes.observe(banner, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: [
+          "src",
+          "srcset",
+          "hidden",
+          "class",
+          "style",
+          ...appAttrs,
+        ],
+      });
+      // Watch only the paths where Steam can remove the banner or layer.
+      for (
+        let node = banner.parentElement;
+        node && node !== root;
+        node = node.parentElement
+      )
+        replace.observe(node, { childList: true });
+    }
+    replace.observe(root, { childList: true, subtree: !banner });
+    queue();
+  }
+  function imageEvent(e: Event) {
+    const img = e.target as HTMLImageElement;
+    if (img.tagName !== "IMG") return;
+    if (!banner?.contains(img)) {
+      const owner = img.closest<HTMLElement>(hero);
+      if (!owner || (banner && root.contains(banner))) return;
+      connect(owner);
+    }
+    img.toggleAttribute("data-deckytide-broken", e.type === "error");
+    queue();
+  }
   const size = view?.ResizeObserver
     ? new view.ResizeObserver(measure)
     : undefined;
@@ -188,7 +295,6 @@ export function bindArtwork(
   root.addEventListener("load", imageEvent, true);
   root.addEventListener("error", imageEvent, true);
   view?.addEventListener("resize", measure);
-  replace.observe(root, { childList: true, subtree: true });
   if (row) {
     row.addEventListener("focusin", focus);
     row.addEventListener("vgp_onfocus", focus);
@@ -197,10 +303,11 @@ export function bindArtwork(
       attributes: true,
       attributeFilter: ["class", ...appAttrs, "src"],
     });
-    const active = root.ownerDocument.activeElement;
-    select(
-      active && row.contains(active) ? active : row.querySelector(".gpfocus"),
-    );
+    const active = doc.activeElement;
+    pending =
+      active && active !== row && row.contains(active)
+        ? active
+        : row.querySelector(".gpfocus");
   }
   connect();
   measure();
@@ -208,15 +315,13 @@ export function bindArtwork(
     selection.disconnect();
     row?.removeEventListener("focusin", focus);
     row?.removeEventListener("vgp_onfocus", focus);
-    root.removeAttribute("data-deckytide-waiting");
     size?.disconnect();
-    changes.disconnect();
-    replace.disconnect();
+    detach();
+    if (frame) view?.cancelAnimationFrame(frame);
     view?.removeEventListener("resize", measure);
     root.removeEventListener("load", imageEvent, true);
     root.removeEventListener("error", imageEvent, true);
-    root.removeAttribute("data-deckytide-art");
-    root.style.removeProperty("--dtide-art");
+    layer.remove();
     root.style.removeProperty("--dtide-art-height");
   };
 }

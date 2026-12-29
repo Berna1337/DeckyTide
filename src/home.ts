@@ -42,7 +42,7 @@ export function dockError() {
   publish("Theme active · shortcut error");
 }
 
-function page(): Page {
+export function page(): Page {
   try {
     const main =
       window.SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance ??
@@ -192,6 +192,40 @@ function apply(m: Mount) {
   const rules = variables(p);
   if (m.prefs.textContent !== rules) m.prefs.textContent = rules;
 }
+// Crossing a section boundary changes the chrome. Moving between two
+// covers should never invalidate selectors on the whole document.
+function bindFocus(root: HTMLElement) {
+  const { body, activeElement } = root.ownerDocument;
+  const cover =
+    '.appportrait_LibraryItemBox,[class*="appportrait_LibraryItemBox_"],._8yMpZzQWXLQ-';
+  function set(target: Element | null) {
+    body.toggleAttribute("data-deckytide-focused", !!target);
+    root.toggleAttribute(
+      "data-deckytide-cover-focus",
+      !!target?.closest(cover),
+    );
+  }
+  function focus(e: Event) {
+    set(e.target as Element);
+  }
+  function leave(e: FocusEvent) {
+    const next = e.relatedTarget as Element | null;
+    if (!next?.nodeType || !root.contains(next)) set(null);
+  }
+  set(
+    root.querySelector(".gpfocus") ??
+      (root.contains(activeElement) ? activeElement : null),
+  );
+  root.addEventListener("focusin", focus, true);
+  root.addEventListener("vgp_onfocus", focus, true);
+  root.addEventListener("focusout", leave, true);
+  return () => {
+    root.removeEventListener("focusin", focus, true);
+    root.removeEventListener("vgp_onfocus", focus, true);
+    root.removeEventListener("focusout", leave, true);
+    set(null);
+  };
+}
 function mount(place: Place, s: Selectors) {
   const { root, row, tabs } = place;
   const doc = root.ownerDocument;
@@ -202,24 +236,9 @@ function mount(place: Place, s: Selectors) {
   dock.dataset.generation = String(revision);
   style.id = "deckytide-theme";
   prefs.id = "deckytide-options";
-  const art = "[data-deckytide-home] :is(" + s.hero + ")";
-  style.textContent =
-    css +
-    "\n" +
-    art +
-    "{pointer-events:none!important;background-color:transparent!important}" +
-    "\n:is([data-deckytide-art],[data-deckytide-waiting]) :is(" +
-    s.hero +
-    "){opacity:0!important}";
-  // A reused image node may fail on one shortcut and succeed on the next.
-  function checkImage(event: Event) {
-    const img = event.target as HTMLImageElement;
-    if (img.tagName === "IMG" && img.closest(s.hero))
-      img.toggleAttribute("data-deckytide-broken", event.type === "error");
-  }
-  root.addEventListener("load", checkImage, true);
-  root.addEventListener("error", checkImage, true);
+  style.textContent = css;
   let releaseArt: () => void = () => {};
+  const releaseFocus = bindFocus(root);
   const releaseInput = bindHome({ ...place, dock });
   mounted = {
     ...place,
@@ -227,22 +246,12 @@ function mount(place: Place, s: Selectors) {
     style,
     prefs,
     unbind() {
+      releaseFocus();
       releaseInput();
       releaseArt();
-      root.removeEventListener("load", checkImage, true);
-      root.removeEventListener("error", checkImage, true);
-      root
-        .querySelectorAll("[data-deckytide-broken]")
-        .forEach((img) => img.removeAttribute("data-deckytide-broken"));
     },
   };
   root.dataset.deckytideHome = "";
-  root
-    .querySelectorAll<HTMLImageElement>(":is(" + s.hero + ") img")
-    .forEach((img) => {
-      if (img.complete && !img.naturalWidth)
-        img.setAttribute("data-deckytide-broken", "");
-    });
   if (row) row.dataset.deckytideRecent = "";
   if (tabs) tabs.dataset.deckytideTabs = "";
   apply(mounted);
@@ -304,6 +313,29 @@ export function start() {
       scan();
     }, 140);
   });
+  function watch(doc: Document) {
+    observer.disconnect();
+    observed = doc;
+    if (path && path !== "/" && !path.startsWith("/library/home")) return;
+    if (!mounted?.row || !mounted.tabs) {
+      // Only watch for additions throughout the page while finding Home.
+      observer.observe(doc.documentElement, { subtree: true, childList: true });
+      return;
+    }
+    // Once mounted, a replacement must remove a node along one of these
+    // paths. Skip churn inside the carousel, news feed and unrelated panels.
+    const seen = new Set<Node>();
+    for (const el of [mounted.dock, mounted.row, mounted.tabs, mounted.style]) {
+      for (
+        let node = el.parentNode;
+        node && !seen.has(node);
+        node = node.parentNode
+      ) {
+        seen.add(node);
+        observer.observe(node, { childList: true });
+      }
+    }
+  }
   function scan() {
     if (stopped) return;
     try {
@@ -316,17 +348,10 @@ export function start() {
       }
       const current = page();
       path = current.path;
-      if (observed !== current.doc) {
-        observer.disconnect();
-        observed = current.doc;
-        observer.observe(observed.documentElement, {
-          subtree: true,
-          childList: true,
-        });
-      }
       const place = locate(current, s);
       if (!place) {
         clear();
+        watch(current.doc);
         publish(
           current.path &&
             current.path !== "/" &&
@@ -351,10 +376,12 @@ export function start() {
         mounted.prefs.isConnected
       ) {
         apply(mounted);
+        watch(current.doc);
         return;
       }
       clear();
       mount(place, s);
+      watch(current.doc);
     } catch (error) {
       clear();
       publish("Home scan failed · " + revision);

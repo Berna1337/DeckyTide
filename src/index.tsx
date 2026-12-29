@@ -19,6 +19,7 @@ import {
   FaPowerOff,
   FaWater,
 } from "react-icons/fa";
+import { measureHome, stopTest, useResults } from "./diagnostics";
 import { start, useHost, useStatus, refresh, dockError } from "./home";
 import {
   accents,
@@ -157,6 +158,32 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
     return this.state.failed ? null : this.props.children;
   }
 }
+function Diagnostics() {
+  const { running, message, on, off } = useResults();
+  return (
+    <PanelSection title="Home frame timing">
+      <PanelSectionRow>
+        <ButtonItem onClick={running ? stopTest : measureHome}>
+          {running ? "Cancel test" : "Measure Home"}
+        </ButtonItem>
+      </PanelSectionRow>
+      <div
+        style={{ fontSize: "13px", padding: "4px 16px 10px", lineHeight: 1.5 }}
+      >
+        {message ||
+          "Close this panel within 3 seconds, then scroll through games for 10 seconds. Repeat with Enable on Home toggled."}
+        {on && <div>On · {on}</div>}
+        {off && <div>Off · {off}</div>}
+        {(on || off) && (
+          <div>
+            Lower is better. The slowest 5% of frames take at least the p95
+            time.
+          </div>
+        )}
+      </div>
+    </PanelSection>
+  );
+}
 function Settings() {
   const status = useStatus();
   const p = usePrefs();
@@ -206,7 +233,7 @@ function Settings() {
         <div
           style={{ fontSize: "13px", padding: "4px 16px 10px", opacity: 0.86 }}
         >
-          Alpha 6 · {status}
+          Alpha 7 · {status}
         </div>
         {toggle("Snow controls", "snow")}
         {choice("Accent", "accent", accents)}
@@ -264,6 +291,7 @@ function Settings() {
           <ButtonItem onClick={() => save(defaults)}>Reset defaults</ButtonItem>
         </PanelSectionRow>
       </PanelSection>
+      <Diagnostics />
     </>
   );
 }
@@ -277,6 +305,7 @@ export default definePlugin(() => {
     titleView: <strong>DeckyTide</strong>,
     content: <Settings />,
     onDismount() {
+      stopTest();
       stop();
       routerHook.removeGlobalComponent("DeckyTideHome");
     },
