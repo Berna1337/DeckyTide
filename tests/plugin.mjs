@@ -167,7 +167,8 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.equal(move(game, 10), true);
   assert.equal(document.activeElement.textContent, "Library");
   assert.equal(move(settings, 11), false);
-  assert.equal(move(settings, 10), false);
+  assert.equal(move(settings, 10), true);
+  assert.equal(document.activeElement, tab);
   const screen = row.closest("[data-deckytide-home]");
   screen.scrollTop = 420;
   row.scrollLeft = 276;
@@ -175,6 +176,15 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.equal(screen.scrollTop, 0);
   assert.equal(row.scrollLeft, 276);
   assert.equal(document.activeElement, settings);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(move(settings, 10), true);
+    assert.equal(document.activeElement, tab);
+    assert.equal(screen.scrollTop, 420);
+    assert.equal(move(tab, 9), true);
+    assert.equal(screen.scrollTop, 0);
+    assert.equal(row.scrollLeft, 276);
+    assert.equal(document.activeElement, settings);
+  }
   assert.equal(move(tabs.lastChild, 9), false);
   // Exercise the Steam navigation-node path independently of ordinary DOM focus.
   let take;
@@ -187,6 +197,7 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
           m_element: settings,
           BTakeFocus: (...args) => {
             take = args;
+            screen.scrollTop = 198;
             settings.focus();
           },
         },
@@ -195,6 +206,7 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   };
   assert.equal(move(game, 10), true);
   assert.deepEqual(take, [2, 10]);
+  assert.equal(screen.scrollTop, 0);
   settings[key] = fiber;
   await click("Show shortcuts");
   assert.equal(move(game, 10), false);

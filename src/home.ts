@@ -1,3 +1,4 @@
+import { bindArtwork } from "./artwork";
 import { bindHome } from "./input";
 import { Router, findClassModule } from "@decky/ui";
 import { useSyncExternalStore } from "react";
@@ -86,6 +87,10 @@ function selectors() {
     tabs: add(
       '[class*="gamepadhome_TabbedContent"],.tnXUD5b4-eI-',
       home.TabbedContent,
+    ),
+    preload: add(
+      '[class*="RecentGamesBackgroundImagePreload"],.MPzbSlU5BHs-',
+      recent.RecentGamesBackgroundImagePreload,
     ),
     hero: add(
       '[class*="RecentGamesBackgroundContainer"],.Ii-H-52Dzjw-',
@@ -202,7 +207,10 @@ function mount(place: Place, s: Selectors) {
     css +
     "\n" +
     art +
-    "{background-color:#000!important;pointer-events:none!important;mask-image:linear-gradient(to bottom,#000 20%,rgba(0,0,0,.7) 50%,transparent 86%)!important}";
+    "{pointer-events:none!important;background-color:transparent!important}" +
+    "\n[data-deckytide-art] :is(" +
+    s.hero +
+    "){opacity:0!important}";
   // A reused image node may fail on one shortcut and succeed on the next.
   function checkImage(event: Event) {
     const img = event.target as HTMLImageElement;
@@ -211,6 +219,7 @@ function mount(place: Place, s: Selectors) {
   }
   root.addEventListener("load", checkImage, true);
   root.addEventListener("error", checkImage, true);
+  let releaseArt: () => void = () => {};
   const releaseInput = bindHome({ ...place, dock });
   mounted = {
     ...place,
@@ -219,6 +228,7 @@ function mount(place: Place, s: Selectors) {
     prefs,
     unbind() {
       releaseInput();
+      releaseArt();
       root.removeEventListener("load", checkImage, true);
       root.removeEventListener("error", checkImage, true);
       root
@@ -240,6 +250,7 @@ function mount(place: Place, s: Selectors) {
   if (tabs) tabs.before(dock);
   else if (row) row.after(dock);
   else root.append(dock);
+  releaseArt = bindArtwork(root, dock, row, tabs, s.hero, s.preload);
   publish(
     place.method +
       " active · " +

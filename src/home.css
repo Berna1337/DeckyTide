@@ -259,3 +259,25 @@ body:has([data-deckytide-home] .gpfocus) #Footer [role="img"] {
 #deckytide-dock:empty {
   display: none;
 }
+
+/* Paint outside the native banner's clipping ancestors. */
+[data-deckytide-home][data-deckytide-art] {
+  position: relative;
+}
+[data-deckytide-home][data-deckytide-art]::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: var(--dtide-art-height, 82vh);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.22),
+      rgba(0, 0, 0, 0.24) 72%,
+      rgba(0, 0, 0, 0.38) 89%,
+      #000 100%
+    ),
+    var(--dtide-art) center center / cover no-repeat;
+}

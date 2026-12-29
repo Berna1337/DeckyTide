@@ -26,7 +26,7 @@ function enter(button: HTMLElement, direction: number) {
   } catch {
     /* Older clients may only support ordinary DOM focus. */
   }
-  button.focus();
+  button.focus({ preventScroll: true });
   return button.ownerDocument.activeElement === button;
 }
 
@@ -42,32 +42,64 @@ export function bindHome({ root, row, tabs, dock }: Area) {
     down = GamepadButton?.DIR_DOWN ?? 10;
   let last: HTMLElement | undefined;
   let frame = 0;
-  // Home's carousel and dock share one vertical viewport. Keep the carousel's
-  // horizontal scroll and Steam's selected game intact when returning from tabs.
-  function showGames() {
+  let previousTab: HTMLElement | null = null;
+  let tabsTop: number | undefined;
+  let gamesTop = 0;
+  const tabSelector =
+    '[role="tab"],.ClGEWqq4TSI-,.gamepadtabbedpage_Tab,[class*="gamepadtabbedpage_Tab_"]';
+  // Only move the vertical Home scroller. Leave the carousel and feed alone.
+  function scroller() {
     for (
-      let el: HTMLElement | null = dock.parentElement;
-      el;
+      let el = dock.parentElement;
+      el && el !== root;
       el = el.parentElement
     ) {
-      if (el.scrollTop && (!row || el.contains(row))) el.scrollTop = 0;
-      if (el === root) break;
+      if (
+        (!row || el.contains(row)) &&
+        el.scrollHeight > el.clientHeight &&
+        /^(auto|scroll)$/.test(view?.getComputedStyle(el).overflowY ?? "")
+      )
+        return el;
     }
+    return root;
   }
-  function returnToTop() {
-    showGames();
+  function align(box: HTMLElement, top: number, target: HTMLElement) {
     if (frame) view?.cancelAnimationFrame?.(frame);
-    // Steam also schedules a focus scroll. Correct that once, before paint.
+    const restore = () => {
+      if (box.scrollTop !== top) box.scrollTop = top;
+    };
+    restore();
+    // Steam may issue a late focus scroll. Cancel this correction on a new crossing.
     frame =
       view?.requestAnimationFrame?.(() => {
         frame = 0;
         if (
-          dock.isConnected &&
-          (dock.contains(root.ownerDocument.activeElement) ||
-            dock.querySelector(".gpfocus"))
+          target.isConnected &&
+          (target.contains(root.ownerDocument.activeElement) ||
+            target.classList.contains("gpfocus"))
         )
-          showGames();
+          restore();
       }) ?? 0;
+  }
+  function destination() {
+    if (!tabs) return null;
+    if (
+      previousTab &&
+      tabs.contains(previousTab) &&
+      !previousTab.closest("[hidden],[aria-hidden=true]")
+    )
+      return previousTab;
+    return (
+      tabs.querySelector<HTMLElement>(
+        '[role="tab"][aria-selected="true"],.PCyR5hQQwH4-,[class*="gamepadtabbedpage_Selected"]',
+      ) ?? tabs.querySelector<HTMLElement>(tabSelector)
+    );
+  }
+  function consume(e: Event, inner?: Event) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    inner?.preventDefault?.();
+    inner?.stopPropagation?.();
   }
   function remember(e: Event) {
     const target = e.target as HTMLElement | null;
@@ -81,11 +113,30 @@ export function bindHome({ root, row, tabs, dock }: Area) {
     if (
       !source?.closest ||
       !root.contains(source) ||
-      dock.contains(source) ||
+      (dir !== up && dir !== down) ||
       e.defaultPrevented
     )
       return;
     if (source.closest('[role="dialog"],[aria-modal="true"],[inert]')) return;
+    if (dock.contains(source)) {
+      if (dir !== down) return;
+      const next = destination();
+      if (!next) return;
+      const box = scroller();
+      const bounds = box.getBoundingClientRect();
+      const zoom = box.offsetHeight ? bounds.height / box.offsetHeight || 1 : 1;
+      const sectionTop =
+        box.scrollTop +
+        ((tabs ?? next).getBoundingClientRect().top - bounds.top) / zoom;
+      const top =
+        tabsTop !== undefined && tabsTop > gamesTop
+          ? tabsTop
+          : Math.max(0, sectionTop);
+      if (!enter(next, dir)) return;
+      consume(e, detail.event);
+      align(box, top, next);
+      return;
+    }
     const fromRow =
       dir === down &&
       (row?.contains(source) ||
@@ -100,13 +151,16 @@ export function bindHome({ root, row, tabs, dock }: Area) {
       last && dock.contains(last)
         ? last
         : dock.querySelector<HTMLElement>(".tide-item");
-    if (!next || !next.isConnected || !enter(next, dir)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    detail.event?.preventDefault?.();
-    detail.event?.stopPropagation?.();
-    if (fromTabs) returnToTop();
-    else next.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    if (!next?.isConnected) return;
+    const box = scroller();
+    if (fromRow) gamesTop = box.scrollTop;
+    else {
+      previousTab = source.closest<HTMLElement>(tabSelector) ?? source;
+      tabsTop = box.scrollTop;
+    }
+    if (!enter(next, dir)) return;
+    consume(e, detail.event);
+    align(box, gamesTop, next);
   }
   view?.addEventListener("vgp_ondirection", cross, true);
   dock.addEventListener("focusin", remember);
