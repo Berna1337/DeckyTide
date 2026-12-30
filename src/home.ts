@@ -4,6 +4,7 @@ import { Router, findClassModule } from "@decky/ui";
 import { useSyncExternalStore } from "react";
 import { getPrefs, subscribe, variables } from "./preferences";
 import css from "./home.css";
+import covers from "./covers.css";
 
 type Page = { doc: Document; path?: string };
 type Place = {
@@ -17,6 +18,7 @@ type Mount = Place & {
   dock: HTMLElement;
   style: HTMLStyleElement;
   prefs: HTMLStyleElement;
+  styledCovers?: boolean;
 };
 let mounted: Mount | undefined;
 let message = "Starting";
@@ -188,6 +190,11 @@ function clear() {
 }
 function apply(m: Mount) {
   const p = getPrefs();
+  const styled = p.coverStyle !== "Rounded only";
+  if (m.styledCovers !== styled) {
+    m.style.textContent = styled ? css + "\n" + covers : css;
+    m.styledCovers = styled;
+  }
   m.row?.toggleAttribute("data-deckytide-above", p.above);
   const rules = variables(p);
   if (m.prefs.textContent !== rules) m.prefs.textContent = rules;
@@ -236,7 +243,6 @@ function mount(place: Place, s: Selectors) {
   dock.dataset.generation = String(revision);
   style.id = "deckytide-theme";
   prefs.id = "deckytide-options";
-  style.textContent = css;
   let releaseArt: () => void = () => {};
   const releaseFocus = bindFocus(root);
   const releaseInput = bindHome({ ...place, dock });

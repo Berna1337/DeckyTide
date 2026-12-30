@@ -54,7 +54,20 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
         h("div", { onClick, className, tabIndex }, children),
       PanelSection: "section",
       PanelSectionRow: "div",
-      DropdownItem: () => null,
+      DropdownItem: ({ label, rgOptions, onChange }) =>
+        label === "Cover style"
+          ? h(
+              "div",
+              {},
+              ...rgOptions.map((o) =>
+                h(
+                  "button",
+                  { key: o.data, onClick: () => onChange(o) },
+                  o.label,
+                ),
+              ),
+            )
+          : h("span", {}, label),
       ToggleField: ({ label, checked, onChange }) =>
         h("button", { onClick: () => onChange(!checked) }, label),
       ButtonItem: ({ onClick, children }) => h("button", { onClick }, children),
@@ -286,7 +299,7 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
   assert.equal(frames.size, 1);
   step(17);
   assert.match(art(), /apps\/456\//);
-  assert.equal(queries, 1);
+  assert.equal(queries, 0);
   assert.equal(screen.style.getPropertyValue("--dtide-art"), "");
   game.classList.add("unrelated");
   await Promise.resolve();
@@ -297,8 +310,45 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     step(3000);
     for (let i = 0; i < 500; i++) step(20);
   });
-  assert.match(document.body.textContent, /On · 20.0 ms median · 20.0 ms p95/);
+  assert.match(
+    document.body.textContent,
+    /Balanced · 20.0 ms median · 20.0 ms p95/,
+  );
   assert.equal(frames.size, 0);
+  const theme = () => document.querySelector("#deckytide-theme").textContent;
+  const options = () =>
+    document.querySelector("#deckytide-options").textContent;
+  const original = dock();
+  assert.match(theme(), /--dtide-cover-transition, none/);
+  assert.doesNotMatch(options(), /scale 180ms/);
+  await click("Animated");
+  assert.match(options(), /scale 180ms/);
+  await click("Reduce motion");
+  assert.doesNotMatch(options(), /scale 180ms/);
+  await click("Reduce motion");
+  await click("Rounded only");
+  assert.equal(dock(), original);
+  assert.match(theme(), /border-radius: 17px/);
+  assert.doesNotMatch(
+    theme(),
+    /--dtide-cover-transition, none|CarouselCapsuleBackgroundGlow|focusring_FocusRing/,
+  );
+  assert.doesNotMatch(document.body.textContent, /Cover spacing/);
+  assert.equal(
+    JSON.parse(localStorage.getItem("deckytide.preferences.v1")).coverStyle,
+    "Rounded only",
+  );
+  await click("Measure Home");
+  await act(() => {
+    step(3000);
+    for (let i = 0; i < 1000; i++) step(10);
+  });
+  assert.match(document.body.textContent, /Rounded only · 10.0 ms median/);
+  assert.match(document.body.textContent, /Balanced · 20.0 ms median/);
+  await click("Balanced");
+  assert.equal(dock(), original);
+  assert.match(theme(), /focusring_FocusRing/);
+  assert.match(document.body.textContent, /Cover spacing/);
   await click("Measure Home");
   await click("Cancel test");
   assert.equal(frames.size, 0);
@@ -387,7 +437,10 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     step(400);
   });
   assert.match(document.body.textContent, /Off · 10.0 ms median · 30.0 ms p95/);
-  assert.match(document.body.textContent, /On · 20.0 ms median · 20.0 ms p95/);
+  assert.match(
+    document.body.textContent,
+    /Balanced · 20.0 ms median · 20.0 ms p95/,
+  );
   assert.equal(frames.size, 0);
   window.performance.now = clock;
   delete window.requestAnimationFrame;
@@ -405,12 +458,34 @@ test("installed bundle mounts, routes, saves preferences and cleans up Home", as
     banner.querySelector("[data-deckytide-current]").src,
     /apps\/456\//,
   );
+  // Missing art should clear the old image without resetting banner geometry.
+  const cold = document.createElement("button");
+  cold.dataset.appid = "789";
+  row.append(cold);
+  cold.focus();
+  assert.equal(banner.dataset.deckytideBanner, "native");
+  assert.equal(banner.querySelector("[data-deckytide-current]"), null);
+  assert.equal(art(), "");
+  const arrived = loaded(789);
+  assert.ok(arrived.hasAttribute("data-deckytide-current"));
+  other.focus();
+  arrived.dispatchEvent(new window.Event("load"));
+  assert.match(
+    banner.querySelector("[data-deckytide-current]").src,
+    /apps\/456\//,
+  );
   const clipped = document.createElement("div");
   banner.replaceWith(clipped);
   clipped.append(banner);
   await Promise.resolve();
   assert.match(art(), /apps\/456\//);
   assert.equal(banner.dataset.deckytideBanner, "hidden");
+  const inline = document.createElement("div");
+  inline.style.backgroundImage =
+    'url("https://example.test/steam/apps/456/hero.jpg")';
+  banner.replaceChildren(inline);
+  await Promise.resolve();
+  assert.match(art(), /456\/hero.jpg/);
   banner.remove();
   await Promise.resolve();
   assert.equal(art(), "");

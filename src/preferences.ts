@@ -6,6 +6,7 @@ export const accents = {
   Sakura: "#ff83ac",
   Lavender: "#ae94ff",
 };
+export const coverStyles = ["Balanced", "Rounded only", "Animated"] as const;
 export const spacing = { Compact: 1, Relaxed: 0.965, Airy: 0.91 };
 export const labels = [
   "Library",
@@ -24,6 +25,7 @@ export const defaults = {
   above: true,
   accent: "Mint",
   spacing: "Relaxed",
+  coverStyle: "Balanced" as (typeof coverStyles)[number],
   order: [...labels] as Label[],
   hidden: [] as Label[],
 };
@@ -31,6 +33,8 @@ type Prefs = typeof defaults;
 const key = "deckytide.preferences.v1";
 export function normalize(raw: Partial<Prefs>): Prefs {
   const clean = { ...defaults };
+  if (raw.coverStyle && coverStyles.includes(raw.coverStyle))
+    clean.coverStyle = raw.coverStyle;
   for (const k of ["enabled", "snow", "shortcuts", "reduced", "above"] as const)
     if (typeof raw[k] === "boolean") clean[k] = raw[k];
   for (const [k, options] of Object.entries({
@@ -83,6 +87,7 @@ export function variables(p: Prefs) {
     --dtide-glyph:${p.snow ? "invert(1)" : "none"};
     --dtide-accent:${accents[p.accent as keyof typeof accents]};
     --dtide-size:${spacing[p.spacing as keyof typeof spacing]};
+    ${p.coverStyle === "Animated" && !p.reduced ? "--dtide-cover-transition:scale 180ms ease-out;" : ""}
     ${p.reduced ? "--dtide-transition:0s;--dtide-lift:1;" : ""}
   }`;
 }

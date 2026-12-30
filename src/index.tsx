@@ -23,6 +23,7 @@ import { measureHome, stopTest, useResults } from "./diagnostics";
 import { start, useHost, useStatus, refresh, dockError } from "./home";
 import {
   accents,
+  coverStyles,
   defaults,
   Label,
   labels,
@@ -159,7 +160,7 @@ class Guard extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 function Diagnostics() {
-  const { running, message, on, off } = useResults();
+  const { running, message, readings } = useResults();
   return (
     <PanelSection title="Home frame timing">
       <PanelSectionRow>
@@ -171,10 +172,13 @@ function Diagnostics() {
         style={{ fontSize: "13px", padding: "4px 16px 10px", lineHeight: 1.5 }}
       >
         {message ||
-          "Close this panel within 3 seconds, then scroll through games for 10 seconds. Repeat with Enable on Home toggled."}
-        {on && <div>On · {on}</div>}
-        {off && <div>Off · {off}</div>}
-        {(on || off) && (
+          "Close this panel within 3 seconds, then scroll through games for 10 seconds. Compare cover styles or turn Enable on Home off."}
+        {Object.entries(readings).map(([name, value]) => (
+          <div key={name}>
+            {name} · {value}
+          </div>
+        ))}
+        {Object.keys(readings).length > 0 && (
           <div>
             Lower is better. The slowest 5% of frames take at least the p95
             time.
@@ -202,14 +206,14 @@ function Settings() {
   );
   const choice = (
     label: string,
-    key: "accent" | "spacing",
-    options: object,
+    key: "accent" | "spacing" | "coverStyle",
+    options: readonly string[],
   ) => (
     <PanelSectionRow>
       <DropdownItem
         label={label}
         selectedOption={p[key]}
-        rgOptions={Object.keys(options).map((data) => ({ data, label: data }))}
+        rgOptions={options.map((data) => ({ data, label: data }))}
         onChange={(o) => save({ [key]: o.data })}
       />
     </PanelSectionRow>
@@ -233,11 +237,13 @@ function Settings() {
         <div
           style={{ fontSize: "13px", padding: "4px 16px 10px", opacity: 0.86 }}
         >
-          Alpha 7 · {status}
+          Alpha 8 · {status}
         </div>
         {toggle("Snow controls", "snow")}
-        {choice("Accent", "accent", accents)}
-        {choice("Cover spacing", "spacing", spacing)}
+        {choice("Accent", "accent", Object.keys(accents))}
+        {choice("Cover style", "coverStyle", coverStyles)}
+        {p.coverStyle !== "Rounded only" &&
+          choice("Cover spacing", "spacing", Object.keys(spacing))}
         {toggle("Title above covers", "above")}
         {toggle("Reduce motion", "reduced")}
       </PanelSection>

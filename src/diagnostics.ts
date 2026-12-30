@@ -4,7 +4,11 @@ import { getPrefs, subscribe } from "./preferences";
 
 // Keep both readings in memory so closing the quick access menu doesn't
 // interrupt the run. Only the test button starts a frame loop.
-let results = { running: false, message: "", on: "", off: "" };
+let results = {
+  running: false,
+  message: "",
+  readings: {} as Record<string, string>,
+};
 const listeners = new Set<() => void>();
 function listen(fn: () => void) {
   listeners.add(fn);
@@ -27,7 +31,8 @@ export function measureHome() {
   if (cancel) return;
   const { doc, path } = page();
   const view = doc.defaultView;
-  const enabled = getPrefs().enabled;
+  const { enabled, coverStyle } = getPrefs();
+  const label = enabled ? coverStyle : "Off";
   const home = doc.querySelector("[data-deckytide-home]");
   if (
     !view?.requestAnimationFrame ||
@@ -55,7 +60,9 @@ export function measureHome() {
     update({
       running: false,
       message,
-      ...(reading ? { [enabled ? "on" : "off"]: reading } : {}),
+      readings: reading
+        ? { ...results.readings, [label]: reading }
+        : results.readings,
     });
   }
 

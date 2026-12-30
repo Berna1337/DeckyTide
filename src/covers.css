@@ -1,0 +1,48 @@
+/* Optional cover styling. Steam owns focus, spacing and motion in Rounded only. */
+[data-deckytide-recent]
+  :is(
+    :is(
+      .basicgamecarousel_CarouselCapsuleBackgroundGlow,
+      [class*="basicgamecarousel_CarouselCapsuleBackgroundGlow_"]
+    ),
+    .TO12nBtGBG0-
+  ) {
+  opacity: 0 !important;
+}
+[data-deckytide-recent]
+  :is(
+    :is(.appportrait_LibraryItemBox, [class*="appportrait_LibraryItemBox_"]),
+    ._8yMpZzQWXLQ-,
+    :is(
+      .basicgamecarousel_TextBoxCarouselContents,
+      [class*="basicgamecarousel_TextBoxCarouselContents_"]
+    ),
+    .vBiGF8lDUsk-
+  ) {
+  scale: var(--dtide-size, 0.965);
+  box-shadow: 0 4px 12px #00142724 !important;
+  transition: var(--dtide-cover-transition, none) !important;
+}
+[data-deckytide-recent]
+  :is(
+    :is(.appportrait_LibraryItemBox, [class*="appportrait_LibraryItemBox_"]),
+    ._8yMpZzQWXLQ-,
+    :is(
+      .basicgamecarousel_TextBoxCarouselContents,
+      [class*="basicgamecarousel_TextBoxCarouselContents_"]
+    ),
+    .vBiGF8lDUsk-
+  ).gpfocus {
+  scale: calc(var(--dtide-size, 0.965) * var(--dtide-lift, 1.025));
+  outline: 3px solid var(--dtide-color) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--dtide-color) 40%, transparent) !important;
+}
+[data-deckytide-home][data-deckytide-cover-focus]
+  > div
+  > :is(
+    :is(.focusring_FocusRing, [class*="focusring_FocusRing_"]),
+    .bXqaBMkoZYQ-
+  ) {
+  opacity: 0 !important;
+}
